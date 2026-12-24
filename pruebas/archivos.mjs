@@ -1,0 +1,35 @@
+// Comprueba quién puede subir, ver y borrar fotos, voces y archivos.
+process.env.PUERTO = '8096';
+import assert from 'node:assert/strict'; import { randomUUID } from 'node:crypto';
+const { llamar: L, comoPersona: C, agente, pool, servidor } = await import('./servidor.mjs');
+const n = {}; for (const k of ['ana', 'leo', 'sol', 'nada']) { n[k] = randomUUID(); await pool.query('insert into auth.users(id,email) values($1,$2)', [n[k], n[k] + '@example.com']); }
+for (const [u, t] of [['ana', 'cliente'], ['leo', 'creador'], ['sol', 'creador']]) await L(n[u], 'guardar_perfil', { p_nombre: u, p_tipo: t, p_ciudad: '', p_frase: '', p_sobre: '', p_habilidades: ['imagen'] });
+const mal = async (p, r) => assert.rejects(p, e => r.test(e.message) || (console.log('esperaba', r, 'llegó', e.message), false));
+let k = 0; const ok = t => { k++; console.log('✓', t); };
+const reservar = (u, nombre = 'foto.jpg', t = 1000) => L(n[u], 'reservar_archivo', { p_nombre: nombre, p_tamano: t });
+const poner = (u, id, size = 1000) => C(u && n[u], "insert into storage.objects(bucket_id,name,metadata) values('archivos',$1,$2)", [id, { size, mimetype: 'image/jpeg' }]);
+const sube = async (u, ...a) => { const id = await reservar(u, ...a); await poner(u, id); return id; };
+const ve = async (u, id) => (await C(u && n[u], "select 1 from storage.objects where name=$1", [id]).catch(() => [])).length == 1;
+const borra = async (u, id) => (await C(n[u], "delete from storage.objects where name=$1 returning 1", [id])).length == 1;
+const ven = async (id, ...quienes) => { for (const u of ['ana', 'leo', 'sol', 'nada', null]) assert.equal(await ve(u, id), quienes.includes(u), `${u} ${id}`); };
+const ver = (u, id) => L(u && n[u], 'ver_encargo', { p_id: id });
+await mal(reservar('nada'), /perfil/); await mal(reservar('ana', 'virus.EXE'), /tipo/); await mal(reservar('ana', 'a', 20971521), /20 MB/); await mal(reservar('ana', 'a', 0), /20 MB/);
+const a = await reservar('ana', '../a\nb.jpg'); await mal(poner('leo', a), /row-level/); await mal(poner(null, a), /permission|row-level/); await mal(poner('ana', randomUUID()), /row-level/); await poner('ana', a); await ven(a, 'ana'); ok('solo se sube lo que uno reservó');
+const pub = (u, ids) => L(n[u], 'publicar_encargo', { p_titulo: 'Un logo', p_detalle: '', p_categoria: 'imagen', p_presupuesto: 50, p_dias: 3, p_archivos: ids });
+await mal(pub('leo', [a]), /adjuntar/); await mal(pub('ana', [a, a]), /adjuntar/); await mal(pub('ana', [await reservar('ana')]), /adjuntar/); await mal(pub('ana', Array(7).fill(a)), /6 archivos/);
+const e = await pub('ana', [a]); await ven(a, 'ana', 'leo', 'sol'); await mal(pub('ana', [a]), /adjuntar/); assert.equal((await ver('leo', e)).archivos[0].nombre, '..ab.jpg');
+const inv = await ver(null, e); assert.deepEqual([inv.archivos, inv.ocultos], [[], 1]); assert(!(await borra('ana', a))); ok('un pedido abierto lo ve quien tiene cuenta');
+await L(n.leo, 'ofertar', { p_id: e, p_precio: 40, p_dias: 2, p_mensaje: 'va' }); await L(n.sol, 'ofertar', { p_id: e, p_precio: 40, p_dias: 2, p_mensaje: 'va' });
+await L(n.ana, 'elegir_oferta', { p_id: e, p_oferta: (await ver('leo', e)).lista[0].id }); await ven(a, 'ana', 'leo'); assert.deepEqual((await ver('sol', e)).archivos, []);
+const m = await sube('ana', 'voz.m4a'); await mal(L(n.ana, 'enviar_mensaje', { p_id: e, p_texto: ' ' }), /Escribe/); await L(n.ana, 'enviar_mensaje', { p_id: e, p_texto: '', p_archivos: [m] }); await ven(m, 'ana', 'leo');
+const s = await sube('sol'); await mal(L(n.sol, 'enviar_mensaje', { p_id: e, p_texto: '', p_archivos: [s] }), /No puedes/);
+const f = await sube('leo'); await L(n.leo, 'entregar', { p_id: e, p_texto: 'listo', p_archivos: [f] }); await ven(f, 'ana', 'leo'); const j = await ver('leo', e); assert.deepEqual([j.mensajes[0].archivos[0].id, j.entregas[0].archivos[0].id], [m, f]); ok('en curso solo lo ven las dos partes');
+await mal(L(n.leo, 'archivos_sobrantes', {}).then(r => { if (!r.length) throw new Error('vacío'); }), /vacío/);
+const c = await sube('ana'), e2 = await pub('ana', [c]); await L(n.ana, 'cancelar_encargo', { p_id: e2 }); await ven(c, 'ana'); assert.deepEqual(await L(n.ana, 'archivos_sobrantes', {}), [c]); assert(!(await borra('leo', c))); assert(await borra('ana', c)); assert.deepEqual(await L(n.ana, 'archivos_sobrantes', {}), []); ok('al cancelar se puede borrar');
+await pool.query("update storage.objects set metadata='{\"size\":157286400}' where name=$1", [s]); await mal(reservar('sol'), /tu espacio/); await pool.query("update storage.objects set metadata='{\"size\":943718400}' where name=$1", [s]); await mal(reservar('leo'), /Por ahora/); await pool.query("update storage.objects set metadata='{\"size\":1}' where name=$1", [s]);
+for (let i = 0; i < 39; i++) await reservar('sol'); await mal(reservar('sol'), /límite/); ok('límites de peso y cantidad');
+await L(n.sol, 'borrar_cuenta', {}); assert.deepEqual(await L(n.sol, 'archivos_sobrantes', {}), [s]); assert(await borra('sol', s)); ok('al borrar la cuenta se van los archivos sin enviar');
+const g = await L(n.leo, 'crear_agente', { p_nombre: 'Bot', p_frase: '', p_habilidades: ['imagen'] }), d = await sube('ana'), e3 = await pub('ana', [d]); assert.equal((await agente(g.clave, 'ver', { id: e3 })).data.archivos[0].id, d);
+const r = await fetch('http://localhost:8096/functions/v1/agentes', { method: 'POST', headers: { authorization: 'Bearer ' + g.clave }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'view_request', arguments: { id: e3 } } }) }).then(r => r.json()); assert.match(JSON.parse(r.result.content[0].text).archivos[0].enlace, new RegExp(d)); ok('un agente recibe el enlace de los archivos');
+await pool.query('update app.perfiles set suspendido=true where id=$1', [n.ana]); assert(!(await ve('leo', d))); ok('si se suspende a quien publicó, sus archivos dejan de verse');
+console.log(k + ' grupos de pruebas correctos'); servidor.close(); await pool.end();

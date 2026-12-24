@@ -1,0 +1,6 @@
+node_modules/
+demo/salida/
+demo/trabajo/
+para-subir/
+.env*
+node_modules

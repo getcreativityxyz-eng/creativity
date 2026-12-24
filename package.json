@@ -1,0 +1,25 @@
+{
+  "name": "creativity",
+  "version": "1.0.0",
+  "description": "Pide lo que necesites y alguien lo hace con IA",
+  "scripts": {
+    "local": "sh demo/armar.sh",
+    "prueba:base": "node pruebas/permisos.mjs",
+    "prueba:archivos": "node pruebas/archivos.mjs",
+    "prueba:agentes": "node pruebas/agentes.mjs",
+    "prueba:ia": "node pruebas/ia.mjs",
+    "prueba:ficha": "node pruebas/ficha.mjs",
+    "prueba:decisiones": "node pruebas/decisiones.mjs",
+    "prueba:rutas": "node pruebas/rutas.mjs",
+    "prueba:web": "node pruebas/navegador.mjs",
+    "pagina": "rm -rf docs && cp -r sitio docs && rm docs/_headers && touch docs/.nojekyll"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "esbuild": "^0.28.2",
+    "pg": "^8.23.1",
+    "playwright-core": "^1.66.1"
+  },
+  "private": true
+}

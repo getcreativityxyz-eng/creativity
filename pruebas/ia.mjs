@@ -1,0 +1,72 @@
+// Comprueba lo que la IA puede y no puede cambiar, sus límites de gasto y qué pasa cuando responde mal.
+process.env.PUERTO = '8095';
+import assert from 'node:assert/strict'; import { randomUUID as id } from 'node:crypto';
+import { parece } from '../supabase/functions/ia/ia.ts';
+const { llamar: L, pool, servidor, modelo, pendientes, ia } = await import('./servidor.mjs');
+let k = 0; const ok = t => { k++; console.log('✓', t); }, sql = async (q, v) => (await pool.query(q, v)).rows;
+const n = {}; for (const u of ['ana', 'leo', 'sol']) { n[u] = id(); await sql('insert into auth.users(id,email) values($1,$2)', [n[u], n[u] + '@example.com']); await L(n[u], 'guardar_perfil', { p_nombre: u, p_tipo: u == 'ana' ? 'cliente' : 'creador', p_ciudad: '', p_frase: '', p_sobre: '', p_habilidades: u == 'ana' ? [] : ['datos'] }); }
+await sql("update app.perfiles set habilidades='{otro}' where not (id = any($1))", [Object.values(n)]);   // sin candidatos de otras pruebas
+const token = u => 'x.' + Buffer.from(JSON.stringify({ sub: n[u] })).toString('base64url') + '.x';
+const usar = async (accion, d = {}, u) => { const r = await ia(new Request('http://localhost/', { method: 'POST', headers: { 'x-forwarded-for': '1.2.3.4', ...(u ? { authorization: 'Bearer ' + token(u) } : {}) }, body: JSON.stringify({ accion, ...d }) })); return { n: r.status, ...await r.json() }; };
+const cola = async () => { await usar('tareas'); await Promise.all(pendientes.splice(0)); };
+const pub = (u, x = {}) => L(n[u], 'publicar_encargo', { p_titulo: 'Ordenar ventas', p_detalle: 'd', p_categoria: 'datos', p_presupuesto: 60, p_dias: 5, ...x });
+const es = p => p.system.includes('You translate') ? 'traducir' : p.system.includes('You review') ? 'revisar' : p.system.includes('Choose who') ? 'conectar' : p.system.includes('rough idea') ? 'aclarar' : 'atender';
+const bien = { titulo: 'Logo', detalle: 'Para una heladería.', categoria: 'imagen', presupuesto: 80, dias: 3, preguntas: ['¿Colores?'] };
+await sql("update app.ia_ajustes set activa=false; delete from app.ia_tareas; delete from app.ia_uso");
+
+assert.equal(await L(null, 'ia_activa', {}), false); const a = await pub('ana'); assert.equal((await usar('aclarar', { texto: 'un logo' })).estado, 'apagada'); assert.equal((await sql('select * from app.ia_tareas')).length, 0); assert.equal(modelo.pedidos.length, 0); ok('apagada no llama al modelo ni guarda tareas');
+for (const f of ['ia_permiso', 'ia_costo', 'ia_tomar', 'ia_revisar', 'ia_cerrar']) for (const u of [null, n.ana]) await assert.rejects(L(u, f, f == 'ia_tomar' ? {} : f == 'ia_permiso' ? { p_quien: 'x', p_accion: 'x' } : f == 'ia_costo' ? { p_accion: 'x', p_micros: 1 } : f == 'ia_cerrar' ? { p_tarea: 1 } : { p_tarea: 1, p_nivel: 'pausa', p_nota: 'x' }), /permission denied/); ok('la gente no puede usar las funciones de la IA en la base');
+
+await sql('update app.ia_ajustes set activa=true, tope_mes=10'); modelo.responder = () => bien;
+let r = await usar('aclarar', { texto: 'quiero un logo' }); assert.equal(r.estado, 'ok'); assert.equal(r.presupuesto, 80); let p = modelo.pedidos.at(-1); assert.equal(p.model, 'claude-opus-5-6'); assert.equal(p.fallbacks, 'default'); assert.equal(p.output_config.format.type, 'json_schema'); assert(!('thinking' in p));
+modelo.responder = () => ({ ...bien, presupuesto: 9e9, preguntas: ['a', 'b', 'c'] }); r = await usar('aclarar', { texto: 'quiero un logo' }); assert.equal(r.presupuesto, 50000); assert.equal(r.preguntas.length, 2);
+for (const mala of [{ ...bien, categoria: 'hack' }, { ...bien, parar: 'refusal' }, { ...bien, parar: 'schema_enforcement_failed' }, { ...bien, parar: 'max_tokens' }]) { modelo.responder = () => mala; assert.equal((await usar('aclarar', { texto: 'quiero un logo' })).estado, 'error'); }
+assert.equal((await usar('aclarar', { texto: ' ' })).n, 400); assert.equal((await usar('borrar')).n, 400); ok('aclara ideas y descarta respuestas que no sirven');
+assert.equal(+(await sql('select sum(micros) s from app.ia_uso'))[0].s, 6 * 6000); ok('anota el costo de cada llamada, también de las fallidas');
+
+modelo.responder = x => es(x) == 'revisar' ? { nivel: 'ok', nota: '' } : { elegidos: [{ numero: 99, motivo: 'x' }, ...JSON.parse(x.messages[0].content).candidatos.map(c => ({ numero: c.numero, motivo: 'Trabaja con ' + c.nombre })), { numero: 1, motivo: 'repetido' }] };
+const ag = await L(n.ana, 'crear_agente', { p_nombre: 'Bot de Ana', p_frase: '', p_habilidades: ['datos'] }); const b = await pub('ana'); await cola();
+let v = await L(n.ana, 'ver_encargo', { p_id: b }); assert.deepEqual(v.sugeridos.map(x => x.nombre).sort(), ['leo', 'sol']); assert(!JSON.stringify(v.sugeridos).includes(ag.id)); assert.equal((await L(n.leo, 'ver_encargo', { p_id: b })).sugeridos, undefined);
+assert((await L(n.leo, 'mis_encargos', { p_como: 'creador' })).some(x => x.id == b && x.sugerido)); assert.equal((await sql('select * from app.ia_tareas where hecha is null')).length, 0); ok('recomienda a quien sabe hacerlo, le avisa y nunca al agente del cliente');
+
+modelo.responder = x => es(x) == 'revisar' ? { nivel: 'pausa', nota: 'Pide claves.' } : assert.fail('no debe recomendar'); const c = await pub('ana'); await cola();
+v = await L(n.ana, 'ver_encargo', { p_id: c }); assert.equal(v.estado, 'pausado'); assert.equal(v.pausa, 'Pide claves.'); assert.equal(await L(n.leo, 'ver_encargo', { p_id: c }), null); assert(!(await L(null, 'listar_encargos', {})).some(x => x.id == c));
+await assert.rejects(L(n.leo, 'ofertar', { p_id: c, p_precio: 50, p_dias: 1, p_mensaje: 'x' }), /ya no recibe/); await sql("select app.ia_reponer('pedido',$1)", [c]); assert((await L(null, 'listar_encargos', {})).some(x => x.id == c));
+const d = await pub('ana'); await cola(); await L(n.ana, 'cancelar_encargo', { p_id: d });
+const s = await L(n.leo, 'publicar_servicio', { p_titulo: 'Hago tablas', p_detalle: '', p_categoria: 'datos', p_precio: 20, p_dias: 1 }); await cola(); assert.equal(await L(null, 'ver_servicio', { p_id: s }), null); assert.equal((await L(n.leo, 'mis_pausas', {}))[0].id, s); assert.equal((await L(n.sol, 'mis_pausas', {})).length, 0); ok('pausa lo peligroso, lo ve su autor y una persona puede reponerlo');
+
+await L(n.leo, 'ofertar', { p_id: b, p_precio: 50, p_dias: 1, p_mensaje: 'Págame antes por fuera' }); await cola(); v = await L(n.ana, 'ver_encargo', { p_id: b }); assert.equal(v.estado, 'abierto'); assert.equal(v.lista[0].aviso, 'Pide claves.'); assert.equal((await L(n.leo, 'ver_encargo', { p_id: b })).lista[0].aviso, null);
+await L(n.ana, 'elegir_oferta', { p_id: b, p_oferta: v.lista[0].id }); await L(n.leo, 'entregar', { p_id: b, p_texto: 'Listo', p_enlace: '' }); await cola(); v = await L(n.ana, 'ver_encargo', { p_id: b }); assert.equal(v.estado, 'entregado'); assert.equal(v.entregas[0].aviso, 'Pide claves.'); assert(!(await L(n.leo, 'ver_encargo', { p_id: b })).entregas[0].aviso); ok('en ofertas y entregas solo avisa al cliente, no cambia el trabajo');
+
+modelo.responder = () => ({ respuesta: 'Pide cambios.', persona: true }); const preg = { charla: [{ texto: '¿Qué hago?' }], pedido: b };
+r = await usar('atender', preg, 'ana'); assert.equal(r.persona, true); assert(modelo.pedidos.at(-1).messages[0].content.includes('Ordenar ventas')); await usar('atender', preg, 'sol'); assert(!modelo.pedidos.at(-1).messages[0].content.includes('Job data')); await usar('atender', preg); assert(!modelo.pedidos.at(-1).messages[0].content.includes('Job data')); assert.equal((await usar('atender', { charla: [{ ia: 1, texto: 'x' }] })).n, 400); ok('responde con el trabajo de quien pregunta y no con el de otros');
+
+// hablar: modelo pequeño, con lo que la IA hizo y sin datos de trabajos
+modelo.responder = () => ({ respuesta: 'Hola.', idioma: 'otro', idea: 'Un logo' }); r = await usar('atender', { hablar: true, ...preg }, 'ana'); assert.equal(r.respuesta, 'Hola.'); assert.equal(r.idioma, null); assert.equal(r.idea, 'Un logo'); p = modelo.pedidos.at(-1);
+assert.equal(p.model, 'claude-haiku-5-5'); assert(p.system.includes('I opened Creativity to AI agents')); assert(!JSON.stringify(p.messages).includes('Ordenar ventas')); modelo.responder = () => ({ respuesta: ' ', idioma: 'es', idea: '' }); assert.equal((await usar('atender', { hablar: true, ...preg })).estado, 'error'); ok('conversa con lo que hizo la IA, sin ver trabajos de nadie');
+
+// traducir
+const trad = x => ({ igual: false, texto: 'EN ' + JSON.parse(x.messages[0].content).texto }), cuantas = () => modelo.pedidos.filter(x => es(x) == 'traducir').length;
+modelo.responder = x => es(x) == 'traducir' ? trad(x) : es(x) == 'revisar' ? { nivel: 'ok', nota: '' } : { elegidos: [] };
+const g = await pub('ana', { p_titulo: 'Necesito un logo para mi tienda', p_detalle: 'Que sea de color azul y con letra grande' }), tr = (x, u) => usar('traducir', { a: 'en', ...x }, u); await cola(); let c0 = cuantas();
+r = await tr({ pedidos: [g] }); assert.deepEqual(r.textos, [['Necesito un logo para mi tienda', 'EN Necesito un logo para mi tienda']]); assert.equal(modelo.pedidos.at(-1).model, 'claude-haiku-5-5'); assert.deepEqual(modelo.pedidos.at(-1).thinking, { type: 'disabled' }); assert(!('fallbacks' in modelo.pedidos.at(-1)));
+r = await tr({ pedidos: [g] }, 'leo'); assert.equal(r.textos.length, 1); assert.equal(cuantas(), c0 + 1); assert.deepEqual((await tr({ pedidos: [g] }, 'ana')).textos, []); assert.deepEqual((await tr({ a: 'es', pedidos: [g] })).textos, []); assert.equal(cuantas(), c0 + 1);
+c0 = cuantas(); const varias = await Promise.all([1, 2, 3, 4].map(() => tr({ pedido: g }))); assert.equal(cuantas(), c0 + 1); assert(varias.some(x => x.textos.length == 2)); assert(varias.every(x => x.textos.length == 2 || x.pendientes)); ok('traduce una sola vez, no lo propio ni lo que ya se entiende');
+await L(n.leo, 'ofertar', { p_id: g, p_precio: 50, p_dias: 1, p_mensaje: 'Lo hago para ti en dos días' }); await cola(); assert(!JSON.stringify(await tr({ pedido: g }, 'sol')).includes('Lo hago')); assert(JSON.stringify(await tr({ pedido: g }, 'ana')).includes('EN Lo hago'));
+await L(n.ana, 'elegir_oferta', { p_id: g, p_oferta: (await L(n.ana, 'ver_encargo', { p_id: g })).lista[0].id }); await L(n.leo, 'enviar_mensaje', { p_id: g, p_texto: '¿Qué nombre lleva el logo?' });
+assert.deepEqual((await tr({ pedido: g })).textos, []); assert.deepEqual((await tr({ pedidos: [g] }, 'sol')).textos, []); assert(JSON.stringify(await tr({ pedido: g }, 'ana')).includes('EN ¿Qué nombre')); assert(!JSON.stringify(await tr({ pedido: g }, 'leo')).includes('EN ¿Qué nombre')); ok('nadie recibe la traducción de algo que no puede ver');
+for (const [t, a] of [['Preciso de um logo para minha padaria', 'pt'], ['Necesito un logo para mi panadería', 'es'], ['I need a logo for my bakery', 'en'], ['Faço vídeos curtos com música', 'pt'], ['Hago videos cortos con música', 'es'], ['Quero dois logos para o meu café, não três', 'pt'], ['Quiero dos logos para mi café, no tres', 'es'], ['As soon as you can do it, let me know', 'en'], ['Logo', null], ['Video para restaurante', null]]) assert.equal(parece(t), a, t);
+const g2 = await pub('ana', { p_titulo: 'Busco una canción para mi tienda' }); await cola(); r = await tr({ a: 'pt', pedidos: [g2] }); assert.equal(r.textos.length, 1); assert(modelo.pedidos.at(-1).system.includes('into Brazilian Portuguese')); c0 = cuantas(); r = await tr({ a: 'pt', pedidos: [g2] }); assert.equal(r.textos.length, 1); assert.equal(cuantas(), c0);
+await tr({ a: 'constructor', pedidos: [g2] }); assert.equal(cuantas(), c0); ok('distingue los tres idiomas y traduce al portugués');
+const guardadas = async () => +(await sql('select count(*) n from app.traducciones'))[0].n; let antesT = await guardadas(); await sql("delete from app.mensajes where texto = '¿Qué nombre lleva el logo?'"); assert.equal(await guardadas(), antesT - 1);
+for (const u of [null, n.ana]) { await assert.rejects(L(u, 'ia_traducciones', { p_idioma: 'en', p_textos: '[]', p_tomar: true })); await assert.rejects(L(u, 'ia_traducido', { p_idioma: 'en', p_original: 'x', p_texto: 'y' })); }
+const mal = async (resp, veces) => { const q = await pub('ana', { p_titulo: 'Quiero una canción para mi hija ' + Math.random() }); modelo.responder = resp; c0 = cuantas(); for (let i = 0; i < 5; i++) { assert.deepEqual((await tr({ pedidos: [q] })).textos, []); await sql("update app.traducciones set tomada = now() - interval '1 hour'"); } assert.equal(cuantas() - c0, veces); };
+await mal(() => ({ parar: 'refusal' }), 1); await mal(() => ({ igual: true, texto: '' }), 1); await mal(() => { throw new Error('caído'); }, 3);
+modelo.responder = trad; await sql('update app.ia_ajustes set tope_mes=0'); c0 = cuantas(); const h2 = await pub('ana', { p_titulo: 'Necesito una página para mi negocio' }); assert.deepEqual((await tr({ pedidos: [h2] })).textos, []); assert.equal((await tr({ pedidos: [g] }, 'leo')).textos.length, 1); assert.equal(cuantas(), c0); await sql('update app.ia_ajustes set tope_mes=10; delete from app.ia_tareas'); ok('borra traducciones con su texto, no insiste si falla y respeta el tope');
+
+modelo.responder = () => { throw new Error('caído'); }; const e = await pub('sol'); for (let i = 0; i < 4; i++) { await cola(); await sql("update app.ia_tareas set tomada = now() - interval '1 hour' where hecha is null"); } assert.equal((await L(null, 'ver_encargo', { p_id: e })).estado, 'abierto'); assert.equal((await sql('select intentos from app.ia_tareas where hecha is null'))[0].intentos, 3); assert.equal((await usar('aclarar', { texto: 'quiero un logo' })).estado, 'error'); ok('si el modelo falla, lo publicado sigue igual y no reintenta sin fin');
+
+modelo.responder = () => bien; await sql('delete from app.ia_uso'); for (let i = 0; i < 30; i++) assert.equal((await usar('aclarar', { texto: 'quiero un logo' })).estado, 'ok'); assert.equal((await usar('aclarar', { texto: 'quiero un logo' })).estado, 'espera'); assert.equal((await usar('aclarar', { texto: 'quiero un logo' }, 'ana')).estado, 'ok');
+await sql('update app.ia_ajustes set tope_mes=0.1'); const antes = modelo.pedidos.length; assert.equal((await usar('aclarar', { texto: 'quiero un logo' }, 'leo')).estado, 'tope'); await pub('ana'); await cola(); assert.equal(modelo.pedidos.length, antes); ok('respeta el límite por persona y el tope de gasto del mes');
+await sql('update app.ia_ajustes set activa=false, tope_mes=10; delete from app.ia_tareas; delete from app.ia_uso');
+console.log(k, 'grupos correctos'); servidor.close(); await pool.end();
