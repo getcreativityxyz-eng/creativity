@@ -52,7 +52,7 @@ export function celebrar() {
 // Une los logos con el cuadro de pedir y con la actividad, como una red por la que pasan señales. Es solo un dibujo.
 let ajuste;
 export function tejer(zona) {
-  ajuste?.disconnect(); if (!zona?.querySelector('.marcas')) return;
+  ajuste?.disconnect(); if (!zona?.querySelector('.marcas')?.offsetWidth) return;   // en el celular no hay logos
   const red = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); red.setAttribute('class', 'red'); red.setAttribute('aria-hidden', 'true'); zona.prepend(red);
   let antes = '';
   const dibujar = () => {

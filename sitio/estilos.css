@@ -159,3 +159,14 @@ progress{width:100%;height:12px;border:0;border-radius:99px;overflow:hidden;back
 #llamame{position:fixed;right:14px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:4;width:60px;height:60px;border-radius:20px;filter:drop-shadow(0 6px 14px #1f49ff40);transition:transform .2s}#llamame .cara{width:100%;height:100%}#llamame:hover{transform:translateY(-3px) rotate(-4deg)}
 @media(min-width:900px){.hablabar{bottom:20px}#llamame{right:24px;bottom:24px;width:68px;height:68px}}
 @media(prefers-reduced-motion:reduce){.cara *,.mic.on{animation:none!important}}
+
+/* ---------- celular ---------- */
+.w{padding-inline:max(18px,env(safe-area-inset-left,0px)) max(18px,env(safe-area-inset-right,0px))}
+.lnk.lnk[data-a=instalar]{min-height:44px}#menu .lnk{text-decoration:none}
+@media(max-width:899px){body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+nav .mas svg{width:48px;height:48px;padding:12px;margin-top:-24px;border-radius:50%;background:var(--azul);color:#fff;stroke-width:2.4;box-shadow:0 0 0 5px #fff,0 8px 18px #1f49ff40;transition:transform .2s}nav .mas:active svg{transform:scale(.92)}nav .mas{color:var(--ink)}nav a{white-space:nowrap}.hablabar{bottom:calc(100px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:374px){nav a{font-size:11.5px;letter-spacing:-.02em;padding-inline:0}header .w{gap:8px}header .logo{font-size:20px}.seg button{padding:0 12px}.pide .caja:not(:has(.graba)) .mini{width:44px;padding:0;justify-content:center;gap:0;font-size:0}}
+@media(min-width:900px){nav .solo-cel{display:none}}@media(min-width:900px) and (max-width:1099px){nav .solo-ancho{display:none}}
+@media(max-width:699px){.marcas{display:none}.tipos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 4px;overflow:visible;margin:18px 0 0;padding:8px 0 0}.tipos button{font-size:12px;gap:6px;hyphens:auto}.tipos .th{width:58px;border-radius:18px}}
+@media(max-width:699px){.pide .caja:not(:has(.adj li,.graba)){grid-template-columns:minmax(0,1fr) auto;align-items:center}.pide .caja textarea{grid-column:1/-1}.pide .caja .b{min-height:48px;padding:0 18px;font-size:16px}.pide .caja .botones{gap:6px;flex-wrap:nowrap}.pide .caja .mini svg{width:19px;height:19px}}
+@media(min-width:375px) and (max-width:699px){.pide .caja .mini{padding:0 11px 0 9px;gap:5px;font-size:14px;white-space:nowrap}}

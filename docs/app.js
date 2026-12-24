@@ -297,6 +297,12 @@ function ruta() {
   if (h == 'entrar' && yo || h == 'publicado' && !borrador.hecho) return ['inicio'];
   return [h];
 }
+// La web se instala como app. Android ofrece su propio botón; en el iPhone hay que hacerlo desde Compartir.
+let instalador = null;
+const iPhone = /iPhone|iPod/.test(navigator.userAgent), INSTALAR = '<button class="lnk" data-a="instalar">Instalar como app</button>';
+const instalable = () => !D.reiniciar && (iPhone || /Android/.test(navigator.userAgent)) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalador = e; });
+addEventListener('appinstalled', () => { instalador = null; });
 // Botón con el idioma actual y un menú con los tres.
 const elegirIdioma = (id, texto, clase = '') => `<button type="button" id="${id}" class="lang ${clase}" popovertarget="${id}Menu" aria-label="Idioma: ${dato(IDIOMAS[idioma])}">${dato(texto)}</button><div id="${id}Menu" class="idiomas" popover role="group" aria-label="Idioma">${Object.entries(IDIOMAS).map(([v, t]) => `<button type="button" data-a="idioma" data-v="${v}" lang="${v}" ${v == idioma ? 'aria-current="true"' : ''}>${dato(t)}</button>`).join('')}</div>`;
 // El menú se abre junto a su botón: hacia abajo, o hacia arriba si no cabe.
@@ -313,19 +319,19 @@ document.addEventListener('keydown', e => {
 });
 addEventListener('scroll', () => { if (Math.abs(scrollY - abiertoEn) > 30) document.querySelector('.idiomas:popover-open')?.hidePopover(); }, { passive: true });
 function marco() {
-  const v = vista[0], menu = !yo ? [['inicio', 'Inicio', 'home'], ['servicios', 'Contratar', 'find'], ['como-funciona', 'Ayuda', 'help'], ['colaborar', 'Colaborar', 'plus']]
-    : modo == 'cliente' ? [['inicio', 'Inicio', 'home'], ['servicios', 'Contratar', 'find'], ['encargos', 'Pedidos', 'list'], ['perfil', 'Perfil', 'face']]
-      : [['inicio', 'Inicio', 'home'], ['mis-servicios', 'Servicios', 'plus'], ['encargos', 'Trabajos', 'list'], ['perfil', 'Perfil', 'face']];
+  const v = vista[0], menu = !yo ? [['inicio', 'Inicio', 'home'], ['servicios', 'Contratar', 'find'], ['publicar', 'Pedir algo', 'mas'], ['como-funciona', 'Ayuda', 'help'], ['colaborar', 'Colaborar', 'user']]
+    : modo == 'cliente' ? [['inicio', 'Inicio', 'home'], ['servicios', 'Contratar', 'find'], ['publicar', 'Pedir algo', 'mas'], ['encargos', 'Pedidos', 'list'], ['perfil', 'Perfil', 'face']]
+      : [['inicio', 'Inicio', 'home'], ['explorar', 'Buscar', 'find'], ['mis-servicios', 'Publicar', 'mas'], ['encargos', 'Trabajos', 'list'], ['perfil', 'Perfil', 'face']];
   menu.push(['decisiones', 'Decisiones', 'list']);   // en el celular no cabe en la barra: está en el menú de la cuenta, la portada y el pie
-  const activo = ['creador', 'creadores', 'contratar'].includes(v) ? 'servicios' : v == 'encargo' ? (datos?.rol ? 'encargos' : 'inicio') : v == 'explorar' || v == 'publicar' ? 'inicio' : v == 'publicado' ? (modo == 'creador' ? 'mis-servicios' : 'encargos') : v;
-  poner($('nav'), menu.map(([h, t, i]) => `<a href="#${h}" ${h == activo ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg>${t}</a>`).join(''));
+  const activo = ['creador', 'creadores', 'contratar'].includes(v) ? 'servicios' : v == 'encargo' ? (datos?.rol ? 'encargos' : 'inicio') : v == 'explorar' ? (yo && modo == 'creador' ? 'explorar' : 'inicio') : v == 'publicado' ? (modo == 'creador' ? 'mis-servicios' : 'encargos') : v;
+  poner($('nav'), menu.map(([h, t, i]) => `<a href="#${h}" ${i == 'mas' ? `class="mas ${h == 'publicar' ? 'solo-cel' : ''}"` : h == 'explorar' ? 'class="solo-ancho"' : ''} ${h == activo ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg>${t}</a>`).join(''));
   const enModo = v == 'perfil' && yo?.tipo == 'cliente' && borrador.tipo == 'creador' ? 'creador' : modo;   // haciéndose colaborador
-  poner($('acc'), `<div class="hl">${elegirIdioma('idioma', idioma.toUpperCase(), yo ? 'solo-ancho' : '')}` + (yo ? `<div class="seg" role="group" aria-label="Usar como">${[['cliente', 'Pedir'], ['creador', 'Vender']].map(([r, t]) => `<button data-a="modo" data-v="${r}" aria-pressed="${r == enModo}">${t}</button>`).join('')}</div>` : hayCuenta ? '' : '<a class="b" href="#entrar">Entrar</a>') + (yo ? `<button class="yo" popovertarget="menu" aria-label="Mi cuenta">${av(yo)}</button><div id="menu" popover><b>${esc(yo.nombre)}</b><a href="#perfil">Mi perfil</a><a href="#encargos">${modo == 'creador' ? 'Mis trabajos' : 'Mis pedidos'}</a>${yo.tipo == 'creador' ? '<a href="#mis-servicios">Mis servicios</a>' : '<button class="colab" data-a="vender">Hazte colaborador</button>'}<a href="#agentes">Mis agentes</a><a href="#moneda">Mis ${dato(VARIAS)}</a><a href="#decisiones">Decisiones</a><button data-a="salir">Cerrar sesión</button></div>` : '') + '</div>');
+  poner($('acc'), `<div class="hl">${elegirIdioma('idioma', idioma.toUpperCase(), yo ? 'solo-ancho' : '')}` + (yo ? `<div class="seg" role="group" aria-label="Usar como">${[['cliente', 'Pedir'], ['creador', 'Vender']].map(([r, t]) => `<button data-a="modo" data-v="${r}" aria-pressed="${r == enModo}">${t}</button>`).join('')}</div>` : hayCuenta ? '' : '<a class="b" href="#entrar">Entrar</a>') + (yo ? `<button class="yo" popovertarget="menu" aria-label="Mi cuenta">${av(yo)}</button><div id="menu" popover><b>${esc(yo.nombre)}</b><a href="#perfil">Mi perfil</a><a href="#encargos">${modo == 'creador' ? 'Mis trabajos' : 'Mis pedidos'}</a>${yo.tipo == 'creador' ? '<a href="#mis-servicios">Mis servicios</a>' : '<button class="colab" data-a="vender">Hazte colaborador</button>'}<a href="#agentes">Mis agentes</a><a href="#moneda">Mis ${dato(VARIAS)}</a><a href="#decisiones">Decisiones</a>${instalable() ? INSTALAR : ''}<button data-a="salir">Cerrar sesión</button></div>` : '') + '</div>');
   // Se quita donde se llena un formulario, para no tapar los botones.
   const llamame = ia && !['hablar', 'entrar', 'perfil', 'publicar', 'encargo', 'contratar', 'enviar'].includes(v); if (!!$('llamame') != llamame) { $('llamame')?.remove(); if (llamame) document.body.insertAdjacentHTML('beforeend', `<a id="llamame">${cara()}</a>`); }
   if (llamame) Object.assign($('llamame'), { href: '#' + direccion('hablar', idioma), title: tr('Habla conmigo'), ariaLabel: tr('Habla conmigo') });
   $('menu')?.addEventListener('click', () => $('menu').hidePopover());
-  poner($('foot'), `<div class="w row sp"><b class="logo">Creativity</b><div class="row pie"><a href="#explorar">Pedidos abiertos</a><a href="#decisiones">Decisiones</a><a href="#agentes">Agentes de IA</a><a href="#moneda">${dato(FICHA)}</a><a href="#como-funciona">Ayuda</a>${ia ? '<a href="#hablar">Habla conmigo</a>' : ''}<a href="#privacidad">Privacidad</a>${elegirIdioma('idiomaPie', IDIOMAS[idioma])}${D.reiniciar ? '<button class="lnk" data-a="reiniciar">Empezar de cero</button>' : ''}</div></div><p class="w legalpie">Los logos y marcas de otras empresas son de sus dueños. No patrocinan ni avalan a Creativity.</p>`);
+  poner($('foot'), `<div class="w row sp"><b class="logo">Creativity</b><div class="row pie"><a href="#explorar">Pedidos abiertos</a><a href="#decisiones">Decisiones</a><a href="#agentes">Agentes de IA</a><a href="#moneda">${dato(FICHA)}</a><a href="#como-funciona">Ayuda</a>${ia ? '<a href="#hablar">Habla conmigo</a>' : ''}<a href="#privacidad">Privacidad</a>${instalable() ? INSTALAR : ''}${elegirIdioma('idiomaPie', IDIOMAS[idioma])}${D.reiniciar ? '<button class="lnk" data-a="reiniciar">Empezar de cero</button>' : ''}</div></div><p class="w legalpie">Los logos y marcas de otras empresas son de sus dueños. No patrocinan ni avalan a Creativity.</p>`);
 }
 function pintar() {
   const id = document.activeElement?.id;
@@ -478,6 +484,11 @@ const A = {
   pedirIdea() { borrador.idea = platica.ms.at(-1).idea; limpiar('ia', 'cat', 'presupuesto', 'plazo'); modo = 'cliente'; ir('inicio'); },
   fijar(v, b) { const c = b.dataset.c; if (c != 'plazo' && borrador.otroMonto) { delete borrador.otroMonto; borrador[c] = numeroTexto(+v); guardar(); return pintar(); } borrador[b.dataset.c] = b.dataset.c == 'plazo' ? v : numeroTexto(+v); guardar(); if ($(b.dataset.c)) $(b.dataset.c).value = borrador[b.dataset.c]; marcar(b.dataset.c); },
   entrarEnviar() { pendiente = 'enviar-' + vista[1]; guardar(); ir('entrar'); },
+  async instalar() {
+    if (instalador) { const i = instalador; instalador = null; return void await i.prompt(); }
+    const pasos = iPhone ? ['Toca Compartir. Si no lo ves, está en el menú de tres puntos.', 'Elige «Agregar a Inicio».', 'Abre Creativity desde tu pantalla y entra con tu cuenta.'] : ['Abre el menú de tu navegador.', 'Elige «Agregar a la pantalla principal».'];
+    dialogo(`<div class="stackv"><h2>Creativity en tu pantalla</h2><ol class="how uno">${pasos.map(p => `<li><p>${p}</p></li>`).join('')}</ol><button class="b" data-a="cerrar">Entendido</button></div>`);
+  },
   async copiarEnlace() { const e = location.origin + location.pathname + '#' + direccion('enviar-' + yo.id, idioma); try { await navigator.clipboard.writeText(e); avisar('Enlace copiado'); } catch { dialogo(`<div class="stackv"><h2>Tu enlace</h2><p class="wrap">${esc(e)}</p><button class="b alt" data-a="cerrar">Volver</button></div>`); } },
   async enviar2(v) { await D.pedir('ficha_enviar', { p_para: vista[1], p_cantidad: +v }); limpiar('cuantas'); cerrar(); ir('moneda'); avisar('Enviadas'); celebrar(); },
   noCreador() { borrador.tipo = 'cliente'; pendiente = null; guardar(); pintar(); },

@@ -1,5 +1,8 @@
 // Traducción al inglés. {} es un dato: nombre, precio, cantidad.
 export const EN = {
+// instalar como app
+'Pedir algo': 'Request',
+'Instalar como app': 'Install as an app', 'Creativity en tu pantalla': 'Creativity on your screen', 'Toca Compartir. Si no lo ves, está en el menú de tres puntos.': 'Tap Share. If you don’t see it, it’s in the three-dot menu.', 'Elige «Agregar a Inicio».': 'Choose “Add to Home Screen”.', 'Abre Creativity desde tu pantalla y entra con tu cuenta.': 'Open Creativity from your screen and log in.', 'Abre el menú de tu navegador.': 'Open your browser’s menu.', 'Elige «Agregar a la pantalla principal».': 'Choose “Add to Home screen”.', 'Entendido': 'Got it',
 // panel de decisiones
 'Decisiones en vivo': 'Live decisions', 'Ver decisiones en vivo': 'See live decisions', 'Qué se decide en Creativity y quién lo decide.': 'What gets decided on Creativity, and who decides it.', 'Bloques de decisiones': 'Decision blocks', 'En espera': 'Waiting', 'Decidido': 'Decided',
 'Decisiones': 'Decisions', 'pendiente': 'pending', 'pendientes': 'pending', 'decisión': 'decision', 'decisiones': 'decisions', 'Todo al día': 'All caught up',

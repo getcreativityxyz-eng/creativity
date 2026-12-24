@@ -4,7 +4,7 @@ import { atender } from '../supabase/functions/agentes/mcp.ts'; import { crear }
 const raiz = path.resolve(import.meta.dirname, '../sitio'), puerto = +process.env.PUERTO || 8099;
 export const pool = new pg.Pool({ database: process.env.PGDATABASE || 'crea' });
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
-const tipos = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' };
+const tipos = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json' };
 const usuario = r => { try { return JSON.parse(Buffer.from(r.headers.authorization.split('.')[1], 'base64url')).sub || null; } catch { return null; } };
 export const llamar = async (sub, fn, args) => {
   if (!/^\w+$/.test(fn)) throw new Error('nombre');

@@ -79,6 +79,11 @@ Se adjuntan en pedidos, contrataciones, mensajes y entregas (`sitio/archivos.js`
 - Lo ocupado: `select pg_size_pretty(sum((metadata->>'size')::bigint)) from storage.objects;`.
 - Publicar: aplicar la migración, desplegar la función `agentes` y después subir la web.
 
+## Celular
+
+- La barra de abajo tiene un botón «+» para pedir (o publicar un servicio, al vender). Los logos de herramientas salen desde 700 px de ancho.
+- Se instala como app con `sitio/app.webmanifest`; «Instalar como app» sale en el pie y en el menú de la cuenta, solo en celulares.
+
 ## Precios e idioma
 
 - Los precios son dólares enteros: `sitio/moneda.js` y `app.precio_valido` en la base.

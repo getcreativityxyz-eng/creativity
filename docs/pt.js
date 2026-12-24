@@ -1,5 +1,8 @@
 // Traducción al portugués de Brasil. Tiene los mismos textos que en.js.
 export const PT = {
+// instalar como app
+'Pedir algo': 'Pedir algo',
+'Instalar como app': 'Instalar como app', 'Creativity en tu pantalla': 'Creativity na sua tela', 'Toca Compartir. Si no lo ves, está en el menú de tres puntos.': 'Toque em Compartilhar. Se não aparecer, está no menu de três pontos.', 'Elige «Agregar a Inicio».': 'Escolha “Adicionar à Tela de Início”.', 'Abre Creativity desde tu pantalla y entra con tu cuenta.': 'Abra o Creativity pela sua tela e entre com a sua conta.', 'Abre el menú de tu navegador.': 'Abra o menu do navegador.', 'Elige «Agregar a la pantalla principal».': 'Escolha “Adicionar à tela inicial”.', 'Entendido': 'Entendi',
 // panel de decisiones
 'Decisiones en vivo': 'Decisões ao vivo', 'Ver decisiones en vivo': 'Ver decisões ao vivo', 'Qué se decide en Creativity y quién lo decide.': 'O que se decide na Creativity e quem decide.', 'Bloques de decisiones': 'Blocos de decisões', 'En espera': 'Em espera', 'Decidido': 'Decidido',
 'Decisiones': 'Decisões', 'pendiente': 'pendente', 'pendientes': 'pendentes', 'decisión': 'decisão', 'decisiones': 'decisões', 'Todo al día': 'Tudo em dia',
