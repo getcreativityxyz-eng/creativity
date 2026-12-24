@@ -157,6 +157,7 @@ export async function pedir(f, a = {}) { avanzar(); const r = await R[f](a); gua
 export function reiniciar() { B = inicial(); B.decisiones = pasadas(); B.bitacora = bitacora(); guardar(); }
 export const entradaAgentes = 'https://creativity.example/agentes';
 export const iaActiva = async () => false, ia = async () => null;
+export const correoActivo = async () => false, correo = async () => ({ estado: 'apagado' });
 export const sesion = async () => B.yo ? {} : null;
 // Cualquier correo y contraseña sirven: la contraseña no se guarda ni se comprueba.
 export async function entrar(correo) { B.yo = B.correos[correo] ||= uid(B.n++); guardar(); }

@@ -8,7 +8,7 @@ import { EJEMPLOS_EN } from '../demo/ejemplos-en.js';
 import { EJEMPLOS_PT } from '../demo/ejemplos-pt.js';
 const app = fs.readFileSync(new URL('../sitio/app.js', import.meta.url), 'utf8'), id = '00000001-0000-4000-8000-000000000001';
 const paginas = [...app.slice(app.indexOf('const V = {')).matchAll(/^  '?([a-z-]+)'?: \{/gm)].map(m => m[1]).filter(p => app.includes(`#${p}`) || p == 'colaborar');
-const todas = [...paginas.filter(p => !['encargo', 'creador', 'contratar', 'enviar'].includes(p)), 'encargo-12', 'contratar-3', 'creador-' + id, 'enviar-' + id], idiomas = ['es', 'en', 'pt'];
+const todas = [...paginas.filter(p => !['encargo', 'creador', 'contratar', 'enviar', 'clave', 'confirmar', 'avisos'].includes(p)), 'encargo-12', 'contratar-3', 'creador-' + id, 'enviar-' + id, 'avisos-' + id, ...['clave-', 'confirmar-'].map(p => p + 'a1'.repeat(28))], idiomas = ['es', 'en', 'pt'];
 assert(todas.length > 15);
 const vistas = new Set();
 for (const p of todas) for (const a of idiomas) {

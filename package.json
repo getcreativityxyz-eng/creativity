@@ -10,6 +10,7 @@
     "prueba:ia": "node pruebas/ia.mjs",
     "prueba:ficha": "node pruebas/ficha.mjs",
     "prueba:decisiones": "node pruebas/decisiones.mjs",
+    "prueba:correos": "node pruebas/correos.mjs",
     "prueba:rutas": "node pruebas/rutas.mjs",
     "prueba:web": "node pruebas/navegador.mjs",
     "pagina": "rm -rf docs && cp -r sitio docs && rm docs/_headers && touch docs/.nojekyll"

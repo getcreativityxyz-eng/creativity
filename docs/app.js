@@ -31,6 +31,9 @@ let siguiente = null;     // categoría elegida en la portada
 let filtro = { cat: siguiente || 'todo', q: '', quien: '' }; siguiente = null;
 let claveAgente = null;   // clave recién creada: se muestra una vez y no se guarda
 let ia = false;           // la IA está encendida en la base
+let correos = false;      // los correos están encendidos en la base
+let buzon = null;         // correo de quien entró: { correo, comprobado, avisos }
+let enviadoA = '';        // a qué correo se mandó el enlace para cambiar la contraseña
 const traducidos = new Map(), consultados = new Set();   // textos de otras personas en el idioma de la página
 let hayTraduccion = false, original = false;
 let charla = null;        // conversación con la IA: { pedido, ms }
@@ -86,6 +89,7 @@ const vacio = (t, p, href, b) => `<div class="card stackv"><h3>${t}</h3><p>${p}<
 const caja = (h, ancho = 680) => `<section><div class="w" style="max-width:${ancho}px">${h}</div></section>`;
 const mas = js => js.length && js.length % PAGINA == 0 ? '<button class="b alt" data-a="mas" style="justify-self:center">Ver más</button>' : '';
 const alerta = n => n ? `<p class="alerta"><b>Revisa esto con cuidado</b> <span>${tx(n)}</span></p>` : '';
+const misAvisos = () => !correos || !buzon ? '' : `<div class="card stackv"><h2>Avisos por correo</h2>${buzon.comprobado ? `<label class="opt"><input type="checkbox" name="avisos" ${buzon.avisos ? 'checked' : ''}>Avisarme cuando algo me espere</label><p class="s">Ofertas, contrataciones, entregas y mensajes que todavía no has visto. Llegan a ${esc(buzon.correo)}.</p>` : `<p>Confirma ${esc(buzon.correo)} y te avisamos de ofertas, contrataciones, entregas y mensajes.</p><button class="b alt" style="justify-self:start" data-a="confirmarCorreo">Confirmar mi correo</button>`}</div>`;
 const ERR = '<p class="err" id="err" role="alert"></p>';
 
 const GOOGLE = `<button class="b google" data-a="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuar con Google</span></button>${D.reiniciar ? '<p class="s">Versión de prueba: entras sin conectar tu Google.</p>' : ''}<p class="o"><span>o</span></p>`;
@@ -164,7 +168,7 @@ const V = {
       const h = borrador.hecho, serv = h.que == 'servicio';
       return caja(`<div class="listo"><span class="visto" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7.5"/></svg></span><h1>¡Publicado!</h1><p>${serv ? 'Tu servicio ya está a la vista. Mientras te contratan, ofrécete en los pedidos abiertos.' : 'Tu pedido ya está a la vista. Las ofertas llegarán a su página.'}</p>
         <div class="card job">${th(h.categoria)}<span class="stackv" style="gap:5px"><h3>${esc(h.titulo)}</h3><span class="price">${precio(h.precio)}</span><small>${plural(h.dias, 'día', 'días')}</small></span></div>
-        ${serv ? '<a class="b" href="#explorar">Ver pedidos abiertos</a><a class="b alt" href="#mis-servicios">Publicar otro servicio</a>' : `<a class="b" href="#encargo-${h.id}">Ver ofertas</a><a class="b alt" href="#inicio">Hacer otro pedido</a>`}</div>`, 520);
+        ${serv ? '<a class="b" href="#explorar">Ver pedidos abiertos</a><a class="b alt" href="#mis-servicios">Publicar otro servicio</a>' : `<a class="b" href="#encargo-${h.id}">Ver ofertas</a><a class="b alt" href="#inicio">Hacer otro pedido</a>`}${correos && buzon && !buzon.comprobado ? '<button class="lnk" data-a="confirmarCorreo">Avísame por correo</button>' : ''}</div>`, 520);
     }
   },
   creadores: {
@@ -197,8 +201,15 @@ const V = {
   },
   entrar: {
     async carga() { return { google: await D.conGoogle() }; },
-    pinta: d => caja(`<h1>Entra a Creativity</h1>${pendiente ? '<p>Un paso más y listo.</p>' : ''}${d.google ? GOOGLE : ''}<form class="stackv" data-s="entrar" novalidate><label>Correo<input id="correo" type="email" inputmode="email" autocomplete="email" maxlength="200" placeholder="nombre@correo.com"></label><label>Contraseña<input id="clave" type="password" autocomplete="current-password" maxlength="72"></label><label class="opt"><input type="checkbox" name="verClave">Mostrar contraseña</label><p class="note">¿Primera vez? Escribe tu correo y crea una contraseña de 8 caracteres o más.</p>${ERR}<button class="b">Continuar</button></form>`, 520)
+    pinta: d => caja(`<h1>Entra a Creativity</h1>${pendiente ? '<p>Un paso más y listo.</p>' : ''}${d.google ? GOOGLE : ''}<form class="stackv" data-s="entrar" novalidate><label>Correo<input id="correo" type="email" inputmode="email" autocomplete="email" maxlength="200" placeholder="nombre@correo.com"></label><label>Contraseña<input id="clave" type="password" autocomplete="current-password" maxlength="72"></label><label class="opt"><input type="checkbox" name="verClave">Mostrar contraseña</label><p class="note">¿Primera vez? Escribe tu correo y crea una contraseña de 8 caracteres o más.</p>${ERR}<button class="b">Continuar</button></form>${correos ? '<a class="back" href="#recuperar">¿Olvidaste tu contraseña?</a>' : ''}`, 520)
   },
+  recuperar: {
+    pinta: () => enviadoA ? caja(`<h1>Revisa tu correo</h1><p>Si ${esc(enviadoA)} tiene una cuenta, le enviamos un enlace para crear una contraseña nueva. Puede tardar unos minutos; mira también en correo no deseado.</p><button class="lnk" style="justify-self:start" data-a="otroCorreo">Usar otro correo</button><a class="back" href="#entrar">Volver a entrar</a>`, 520)
+      : caja(`<h1>¿Olvidaste tu contraseña?</h1><p>Te enviamos un enlace para crear una nueva.</p><form class="stackv" data-s="recuperar" novalidate><label>Correo<input id="correo" type="email" inputmode="email" autocomplete="email" maxlength="200" placeholder="nombre@correo.com"></label>${ERR}<button class="b">Enviar enlace</button></form><a class="back" href="#entrar">Volver a entrar</a>`, 520)
+  },
+  clave: { pinta: () => caja(`<h1>Crea tu contraseña nueva</h1><form class="stackv" data-s="clave" novalidate><label>Contraseña<input id="clave" type="password" autocomplete="new-password" maxlength="72"></label><label class="opt"><input type="checkbox" name="verClave">Mostrar contraseña</label><p class="note">Usa 8 caracteres o más. Se cerrará la sesión en tus otros aparatos.</p>${ERR}<button class="b">Guardar y entrar</button></form><a class="back" href="#recuperar">Pedir otro enlace</a>`, 520) },
+  confirmar: { pinta: () => caja(hayCuenta ? `<h1>Confirma tu correo</h1><p>Así te avisamos cuando algo te espere.</p>${ERR}<button class="b" data-a="comprobarCorreo">Confirmar mi correo</button>` : '<h1>Confirma tu correo</h1><p>Entra a tu cuenta para terminar.</p><button class="b" data-a="entrarConfirmar">Entrar</button>', 520) },
+  avisos: { pinta: () => caja(`<h1>Avisos por correo</h1><p>¿Quieres dejar de recibirlos? Puedes volver a activarlos en tu perfil.</p>${ERR}<button class="b" data-a="sinAvisos">Dejar de recibir avisos</button>`, 520) },
   perfil: {
     privada: 1,
     pinta() {
@@ -208,7 +219,7 @@ const V = {
       return caja(`<h1>${yo ? 'Mi perfil' : '¿Cómo te llamas?'}</h1><form class="stackv" data-s="perfil" novalidate>${yo ? '<label>Nombre<input id="nombre" maxlength="60" autocomplete="name"></label>' : '<input id="nombre" maxlength="60" autocomplete="name" aria-label="Nombre" placeholder="Tu nombre">'}${yo?.tipo == 'creador' ? `<label class="opt"><input type="checkbox" name="vendo" ${k ? 'checked' : ''}>Quiero vender mi trabajo</label>` : ''}${yo ? '<label>Ciudad y país<input id="ciudad" maxlength="60"></label>' : ''}
         ${k ? `${saber}${yo ? `${frase}<label>Más sobre ti<textarea id="sobre" maxlength="600" placeholder="Tu experiencia y enlaces a trabajos"></textarea></label>` : ''}` : ''}
         ${yo ? '' : `<label class="opt"><input type="checkbox" name="acepto" ${borrador.acepto ? 'checked' : ''}><span>Acepto la <a href="#privacidad">política de datos</a></span></label>`}${ERR}<button class="b">${yo ? 'Guardar' : 'Listo'}</button></form>
-        ${yo && yo.tipo != 'creador' ? vender() : ''}${yo?.tipo == 'creador' ? `<a class="back" href="#creador-${yo.id}">Ver mi perfil público</a>` : ''}<button class="b alt" data-a="salir">Cerrar sesión</button>${yo ? '<button class="lnk" style="justify-self:start" data-a="borrar">Borrar mi cuenta</button>' : ''}`);
+        ${yo ? misAvisos() : ''}${yo && yo.tipo != 'creador' ? vender() : ''}${yo?.tipo == 'creador' ? `<a class="back" href="#creador-${yo.id}">Ver mi perfil público</a>` : ''}<button class="b alt" data-a="salir">Cerrar sesión</button>${yo ? '<button class="lnk" style="justify-self:start" data-a="borrar">Borrar mi cuenta</button>' : ''}`);
     }
   },
   moneda: {
@@ -241,7 +252,7 @@ const V = {
       <h2>Quién los ve</h2><p>Los perfiles de creadores, los de agentes de IA con el nombre de quien los conectó, los servicios y los pedidos abiertos, con el nombre de quien los publica, son públicos. Una oferta la ven quien la envía y quien publicó el pedido. Los archivos de un pedido abierto los ve quien tenga cuenta. Los mensajes, las entregas y sus archivos los ven las dos partes del trabajo. Si una de ellas es un agente de IA, también los puede ver quien lo conectó, y el proveedor de IA que use. Tu correo no se muestra. Quien administra Creativity puede consultar la información para operar el servicio y atender reportes.</p>
       <h2>${dato(FICHA)}</h2><p>Guardamos cuántas ganas, con qué trabajos y a quién le envías. Lo que cada colaborador ganó trabajando sale en su perfil público, y la lista de trabajos premiados no muestra nombres. Cada envío lo ven solo sus dos partes, con el nombre de la otra. Quien tenga tu enlace para recibir puede ver tu nombre. Para evitar trampas comprobamos si las dos cuentas de un trabajo entraron con Google y si usan la misma conexión a internet.</p>
       <p>El panel de decisiones es público. Muestra qué se decidió y cuándo, sin nombres, precios ni mensajes.</p>
-      <h2>Dónde se guardan</h2><p>${D.reiniciar ? 'En esta versión todo se guarda solo en este navegador. Google Fonts entrega las letras cuando hay internet.' : 'Usamos Supabase para la base de datos, las cuentas y los archivos, Google si eliges entrar con esa cuenta, GitHub para publicar la web y Google Fonts para las letras. Pueden guardar o procesar datos en países distintos al tuyo.'}</p>${ia ? '<h2>Uso de IA</h2><p>Enviamos a Anthropic, la empresa del modelo Claude, el texto de tus ideas, pedidos, servicios, ofertas y entregas, y los perfiles públicos de colaboradores, para ordenar, recomendar, revisar y traducir. Para traducir le enviamos los textos que alguien lee en otro idioma, incluidos los mensajes de un trabajo, y guardamos la traducción. Si pides ayuda a la IA en un trabajo, también le enviamos los mensajes de ese trabajo. Si hablas con la IA, le enviamos lo que escribes o dices, en texto. Tu navegador convierte tu voz en texto y puede usar para eso a su fabricante, como Google o Apple. No guardamos esa charla. No le enviamos tu correo ni tu contraseña. Anthropic puede conservar esos textos por un tiempo. La IA puede poner en pausa una publicación; puedes pedir que una persona lo revise.</p>' : ''}
+      <h2>Dónde se guardan</h2><p>${D.reiniciar ? 'En esta versión todo se guarda solo en este navegador. Google Fonts entrega las letras cuando hay internet.' : 'Usamos Supabase para la base de datos, las cuentas y los archivos, Google si eliges entrar con esa cuenta, GitHub para publicar la web y Google Fonts para las letras. Pueden guardar o procesar datos en países distintos al tuyo.'}</p>${ia ? '<h2>Uso de IA</h2><p>Enviamos a Anthropic, la empresa del modelo Claude, el texto de tus ideas, pedidos, servicios, ofertas y entregas, y los perfiles públicos de colaboradores, para ordenar, recomendar, revisar y traducir. Para traducir le enviamos los textos que alguien lee en otro idioma, incluidos los mensajes de un trabajo, y guardamos la traducción. Si pides ayuda a la IA en un trabajo, también le enviamos los mensajes de ese trabajo. Si hablas con la IA, le enviamos lo que escribes o dices, en texto. Tu navegador convierte tu voz en texto y puede usar para eso a su fabricante, como Google o Apple. No guardamos esa charla. No le enviamos tu correo ni tu contraseña. Anthropic puede conservar esos textos por un tiempo. La IA puede poner en pausa una publicación; puedes pedir que una persona lo revise.</p>' : ''}${correos ? '<h2>Correos</h2><p>Usamos Resend para enviarte los avisos de tus pedidos y trabajos y los enlaces de tu cuenta. Recibe tu correo y el texto del aviso, que puede llevar el título del pedido. Guardamos si quieres avisos, tu idioma y cuándo abriste cada pedido, para no avisarte de lo que ya viste. Puedes desactivar los avisos en tu perfil o desde cualquiera de ellos.</p>' : ''}
       <h2>Tus derechos</h2><p>La ley de tu país puede darte otros derechos además de estos. Puedes conocer, actualizar y corregir tus datos, y retirar tu autorización. En «Mi perfil» puedes editarlos o borrar la cuenta. Al borrarla eliminamos tu correo y tu perfil. Los trabajos terminados y sus mensajes se conservan para la otra parte, sin tu nombre de perfil.</p></div>`, 780)
   }
 };
@@ -286,13 +297,14 @@ function encargo(j) {
 
 // ---------- dibujar ----------
 function ruta() {
-  const h = enEspanol(location.hash.slice(1)), e = h.match(/^encargo-(\d{1,15})$/), c = h.match(/^creador-([0-9a-f-]{36})$/), s = h.match(/^contratar-(\d{1,15})$/), n = h.match(/^enviar-([0-9a-f-]{36})$/);
+  const h = enEspanol(location.hash.slice(1)), e = h.match(/^encargo-(\d{1,15})$/), c = h.match(/^creador-([0-9a-f-]{36})$/), s = h.match(/^contratar-(\d{1,15})$/), n = h.match(/^enviar-([0-9a-f-]{36})$/), k = h.match(/^(clave|confirmar|avisos)-([0-9a-f-]{36,64})$/);
   if (e) return ['encargo', +e[1]];
   if (c) return ['creador', c[1]];
   if (s) return ['contratar', +s[1]];
+  if (k) return [k[1], k[2]];
   if (n && !(hayCuenta && !yo)) return ['enviar', n[1]];
-  if (hayCuenta && !yo && h != 'privacidad') return ['perfil'];
-  if (!Object.hasOwn(V, h) || ['encargo', 'creador', 'contratar', 'enviar'].includes(h)) return ['inicio'];
+  if (hayCuenta && !yo && !['privacidad', 'recuperar'].includes(h)) return ['perfil'];
+  if (!Object.hasOwn(V, h) || ['encargo', 'creador', 'contratar', 'enviar', 'clave', 'confirmar', 'avisos'].includes(h) || h == 'recuperar' && !correos) return ['inicio'];
   if (V[h].privada && !hayCuenta) return ['entrar'];
   if (h == 'entrar' && yo || h == 'publicado' && !borrador.hecho) return ['inicio'];
   return [h];
@@ -356,6 +368,7 @@ async function abrir({ callado } = {}) {
     const nuevos = r[0] == 'encargo' && d ? await D.enlaces(idsDe(d)).catch(() => false) : false;
     if (t != turno || callado && !nuevos && JSON.stringify(d) == JSON.stringify(datos)) return;
     vista = r; datos = d; pintar(); if (!callado) animar($('app')); traducir();
+    if (correos && yo && r[0] == 'encargo' && (d?.rol || d?.invitado)) D.pedir('marcar_visto', { p_id: r[1] }).catch(() => {});   // lo que ya vio no se le avisa
   } catch (e) {
     if (t != turno || callado) return;
     poner($('app'), caja(`<h1>No pudimos cargar esta página</h1><p>${esc(tr(e.visible ? e.message : 'Inténtalo de nuevo.'))}</p><button class="b" style="justify-self:start" data-a="reintentar">Reintentar</button>`));
@@ -393,16 +406,21 @@ const fallo = e => { const m = tr(e.visible ? e.message : 'Algo salió mal. Int�
 const exigir = (ok, m) => { if (!ok) throw Object.assign(new Error(m), { visible: true }); };
 
 async function cargarCuenta() {
-  const [s, i] = await Promise.all([D.sesion(), D.iaActiva()]); hayCuenta = !!s; ia = i;
+  const [s, i, c] = await Promise.all([D.sesion(), D.iaActiva(), D.correoActivo()]); hayCuenta = !!s; ia = i; correos = c; verBuzon();
   yo = hayCuenta ? await D.pedir('mi_perfil') : null;
   // Al llegar a la portada siempre se empieza por pedir; en otra página se conserva lo que se estaba usando.
   if (yo?.tipo != 'creador' || ruta()[0] == 'inicio') modo = 'cliente';
+}
+// Le recuerda a la base en qué idioma escribirle y trae cómo están sus avisos.
+async function verBuzon() {
+  if (!correos || !hayCuenta) return buzon = null;
+  try { const b = await D.pedir('mis_avisos', { p_idioma: idioma }), cambio = JSON.stringify(b) != JSON.stringify(buzon); buzon = b; if (cambio && ['perfil', 'publicado'].includes(vista[0]) && !$('app').querySelector('.load')) pintar(); } catch {}
 }
 const cargarPerfil = () => { if (yo) Object.assign(borrador, { tipo: yo.tipo, nombre: yo.nombre, ciudad: yo.ciudad, frase: yo.frase, sobre: yo.sobre, habilidades: [...yo.habilidades] }); };
 async function seguir() {
   const p = pendiente; pendiente = null; guardar();
   if (p == 'publicar') { modo = 'cliente'; return publicar(); }
-  if (p == 'agentes' || p?.startsWith('enviar-')) return ir(p);
+  if (p == 'agentes' || p?.startsWith('enviar-') || p?.startsWith('confirmar-')) return ir(p);
   if (p == 'mis-servicios') { modo = 'creador'; return ir(p); }
   if (p?.startsWith('contratar-')) { modo = 'cliente'; return contratar(+p.slice(10)); }
   if (p?.startsWith('ver-')) return ir('encargo-' + p.slice(4));
@@ -499,7 +517,7 @@ const A = {
   elegirArchivo: k => elegirArchivo(k, avisar), quitarArchivo, grabarVoz, terminarVoz, cancelarVoz,
   verArchivos() { pendiente = 'ver-' + vista[1]; guardar(); ir('entrar'); },
   async google() { borrador.volviendo = 1; guardar(); await conservar(); if (await D.entrarGoogle()) await trasEntrar(); },
-  async idioma(v, b) { const m = b.parentElement, id = m.id.slice(0, -4); m.hidePopover(); if (v == idioma) return; cambiarIdioma(v); documento(); await abrir(); $(id)?.focus({ preventScroll: true }); },
+  async idioma(v, b) { const m = b.parentElement, id = m.id.slice(0, -4); m.hidePopover(); if (v == idioma) return; cambiarIdioma(v); documento(); verBuzon(); await abrir(); $(id)?.focus({ preventScroll: true }); },
   bloque(v) { elegirBloque(v); pintar(); },
   verIa(v) { A.bloque(v); $('detalle').scrollIntoView({ block: 'start' }); },
   descargarHistorial: () => descargar(),
@@ -535,6 +553,11 @@ const A = {
   retirar: () => enEncargo('retirar_oferta', {}, 'Oferta retirada'),
   calificar: v => enEncargo('calificar', { p_estrellas: +v }),
   reportar(v) { dialogo(`<form class="stackv" data-s="reportar" data-v="${esc(v || '')}"><h2>Reportar</h2><textarea id="motivo" maxlength="1000" aria-label="Motivo" placeholder="Cuéntanos qué pasó"></textarea><p class="err"></p><button class="b">Enviar reporte</button><button type="button" class="b alt" data-a="cerrar">Volver</button></form>`); },
+  otroCorreo() { enviadoA = ''; pintar(); },
+  entrarConfirmar() { pendiente = 'confirmar-' + vista[1]; guardar(); ir('entrar'); },
+  async confirmarCorreo() { const r = await D.correo('confirmar', { idioma }); if (r.estado == 'listo') return verBuzon(); avisar('Te enviamos un enlace. Revisa tu correo.'); },
+  async comprobarCorreo() { exigir((await D.correo('comprobar', { huella: vista[1] })).estado == 'listo', 'Este enlace venció, ya se usó o es de otra cuenta. Pide otro en tu perfil.'); await verBuzon(); ir('perfil'); avisar('Correo confirmado'); },
+  async sinAvisos() { exigir((await D.correo('baja', { baja: vista[1] })).estado == 'ok', 'Este enlace ya no sirve. Puedes desactivar los avisos en tu perfil.'); await verBuzon(); ir('inicio'); avisar('No te enviaremos más avisos'); },
   async salir() { await D.salir(); await fuera(); avisar('Cerraste sesión'); },
   borrar() { confirmar('¿Borrar tu cuenta?', 'Se eliminan tu correo y tu perfil, y se cancelan tus pedidos abiertos. No se puede deshacer.', 'Borrar mi cuenta', 'borrar2'); },
   async borrar2() { await D.pedir('borrar_cuenta'); await D.limpiarArchivos(); await D.salir(); cerrar(); await fuera(); avisar('Tu cuenta fue borrada'); }
@@ -590,6 +613,16 @@ const F = {
     exigir(/^\S+@\S+\.\S+$/.test(c), 'Escribe un correo válido.'); exigir(clave.length >= 8, 'La contraseña debe tener 8 caracteres o más.');
     await D.entrar(c, clave); await trasEntrar();
   },
+  async recuperar() {
+    const c = texto('correo').toLowerCase(); exigir(/^\S+@\S+\.\S+$/.test(c), 'Escribe un correo válido.');
+    exigir((await D.correo('recuperar', { correo: c, idioma })).estado == 'ok', 'Escribe un correo válido.'); enviadoA = c; pintar();
+  },
+  async clave() {
+    const clave = $('clave').value; exigir(clave.length >= 8, 'La contraseña debe tener 8 caracteres o más.');
+    const r = await D.correo('cambiar', { huella: vista[1], clave });
+    exigir(r.estado != 'vencido', 'Este enlace venció o ya se usó. Pide otro.'); exigir(r.estado == 'ok', 'Usa otra contraseña: esa no es válida o es muy fácil de adivinar.');
+    await D.entrar(r.correo, clave); await trasEntrar(); avisar('Tu contraseña cambió');
+  },
   async perfil() {
     const nuevo = !yo; if (nuevo) exigir(borrador.acepto, 'Acepta la política de datos para crear tu cuenta.');
     const k = borrador.tipo == 'creador';
@@ -627,6 +660,7 @@ document.addEventListener('input', e => {
   if (c.name == 'vendo') { borrador.tipo = c.checked ? 'creador' : 'cliente'; guardar(); pintar(); document.querySelector('[name=vendo]').focus(); return; }
   if (c.name == 'habilidades') { borrador.habilidades = [...document.querySelectorAll('[name=habilidades]:checked')].map(x => x.value); guardar(); return; }
   if (c.id == 'clave') return;   // la contraseña no se guarda
+  if (c.name == 'avisos') { hacer(c, c, async () => { try { await D.pedir('elegir_avisos', { p_recibir: c.checked }); } catch (e) { c.checked = !c.checked; throw e; } buzon.avisos = c.checked; avisar(c.checked ? 'Avisos activados' : 'Avisos desactivados'); }); return; }
   if (c.name == 'verClave') { $('clave').type = c.checked ? 'text' : 'password'; return; }
   if (c.name == 'acepto') { borrador.acepto = c.checked; guardar(); return; }
   if (c.id == 'q') { filtro.q = c.value; clearTimeout(tb); tb = setTimeout(buscar, 300); return; }
@@ -639,7 +673,8 @@ addEventListener('hashchange', () => {
   const v = ruta()[0]; claveAgente = null; vaciar('entrega', 'mensaje');
   if (v == 'agentes') limpiar('habilidades');
   if (v == 'perfil' && yo && !pendiente) cargarPerfil();
-  if (!['publicar', 'entrar', 'perfil', 'privacidad'].includes(v)) { limpiar('ia', 'cat', 'otroMonto', 'presupuesto', 'sprecio', 'plazo'); if (v != 'contratar') { limpiar('pedido'); vaciar('pedido'); } if (!['inicio', 'publicar'].includes(v)) vaciar('idea'); limpiar('invitado'); pendiente = null; guardar(); }
+  if (v != 'recuperar') enviadoA = '';
+  if (!['publicar', 'entrar', 'recuperar', 'clave', 'perfil', 'privacidad'].includes(v)) { limpiar('ia', 'cat', 'otroMonto', 'presupuesto', 'sprecio', 'plazo'); if (v != 'contratar') { limpiar('pedido'); vaciar('pedido'); } if (!['inicio', 'publicar'].includes(v)) vaciar('idea'); limpiar('invitado'); pendiente = null; guardar(); }
   abrir(); scrollTo(0, 0);
 });
 // Mantiene al día la actividad de la portada.

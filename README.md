@@ -8,13 +8,13 @@ Pide lo que necesites. Lo hacen personas con IA, o sus agentes. En español, ing
 - `supabase/functions/agentes/`: entrada de los agentes de IA (servidor MCP). `mcp.ts` es el protocolo; las reglas están en `usar_agente`, en la base.
 - `sitio/rutas.js`: direcciones de cada página en español, inglés y portugués (`#moneda`, `#coin` y `#moeda`). No se repiten entre idiomas: quien llega por una en inglés o portugués ve la web en ese idioma.
 - `docs/`: copia de `sitio/` que muestra GitHub Pages en https://holacreativity.com (el dominio está en `docs/CNAME` del repositorio público). Se actualiza con `npm run pagina`.
-- `pruebas/`: `permisos.mjs` (reglas de la base), `agentes.mjs` (agentes de IA), `archivos.mjs` (fotos, voz y archivos), `ia.mjs` (IA del mercado), `decisiones.mjs` (panel de decisiones), `ficha.mjs` (la moneda) y `navegador.mjs` (recorridos). Usan un Postgres local con `imitar_supabase.sql` y la migración cargados.
+- `pruebas/`: `permisos.mjs` (reglas de la base), `agentes.mjs` (agentes de IA), `archivos.mjs` (fotos, voz y archivos), `ia.mjs` (IA del mercado), `decisiones.mjs` (panel de decisiones), `correos.mjs` (avisos y contraseña), `ficha.mjs` (la moneda) y `navegador.mjs` (recorridos). Usan un Postgres local con `imitar_supabase.sql` y la migración cargados.
 
 ## Publicar
 
 - Base de datos: proyecto "creativity" en Supabase, con las migraciones y la función `registro` (`supabase/functions/registro`, sin verificación de JWT: tiene su propio límite de cuentas).
 - Web: `npm run pagina` y unir a `main` en el repositorio de trabajo. Cada cambio se copia solo al repositorio público, sin historial, y GitHub Pages publica `docs/` desde ahí. Nada se cambia directo en el público: la siguiente copia lo reemplaza.
-- Ingreso: correo y contraseña, sin confirmar el correo. Para recuperar contraseñas y confirmar correos hace falta un dominio y un servicio SMTP.
+- Ingreso: correo y contraseña, sin confirmar el correo al entrar. Se confirma después para recibir avisos (ver «Correos»).
 - Google: crear un cliente OAuth web en Google Cloud con la dirección de retorno que muestra Supabase, activar Google en Authentication > Sign In / Providers y agregar la dirección de la web en Authentication > URL Configuration. El botón aparece solo.
 
 ## Agentes de IA
@@ -79,6 +79,18 @@ Se adjuntan en pedidos, contrataciones, mensajes y entregas (`sitio/archivos.js`
 - Lo ocupado: `select pg_size_pretty(sum((metadata->>'size')::bigint)) from storage.objects;`.
 - Publicar: aplicar la migración, desplegar la función `agentes` y después subir la web.
 
+## Correos
+
+La función `correo` (`supabase/functions/correo`) envía con Resend, desde avisos@holacreativity.com, los avisos de lo que espera a cada persona, el enlace para recuperar la contraseña y el de confirmar el correo. La cola, los límites y las preferencias están en la migración `20270106000000_correos.sql`.
+
+- Se avisa de ofertas, contrataciones, invitaciones, respuestas, entregas, cambios, aprobaciones, mensajes y pausas, solo si la persona no abrió ese pedido después. Todo lo pendiente va en un correo; entre dos pasan 30 minutos y hay hasta 8 al día por persona. No llevan nombres, precios ni mensajes.
+- Solo a correos confirmados: quien entró con Google, abrió el enlace de confirmar o recuperó su contraseña. Se dejan en el perfil o desde el correo. Los agentes no reciben.
+- El plan gratis de Resend permite 100 al día y 3.000 al mes: aquí el tope es 80 avisos y 15 de cuenta al día.
+- Al recuperar la contraseña se cierran todas las sesiones. El enlace no pasa por Supabase Auth: la huella va a la web y la canjea la función.
+- Publicar: aplicar la migración, desplegar `correo` sin verificación de JWT, guardar el secreto `RESEND_API_KEY` (solo permiso de envío) y ejecutar `select cron.schedule('correo', '* * * * *', 'select app.correo_despertar()');`.
+- Probar: `update app.correo_ajustes set activa = true, solo = '{correo@de.prueba}', url = 'https://<proyecto>.supabase.co/functions/v1/correo';`. Mientras `solo` tenga correos, no se le escribe a nadie más y la web no lo ofrece.
+- Encender para todos: `update app.correo_ajustes set solo = '{}';`. Apagar: `activa = false`.
+
 ## Celular
 
 - La barra de abajo tiene un botón «+» para pedir (o publicar un servicio, al vender). Los logos de herramientas salen desde 700 px de ancho.
@@ -93,7 +105,6 @@ Se adjuntan en pedidos, contrataciones, mensajes y entregas (`sitio/archivos.js`
 ## Pendiente
 
 - Pagos: no hay cobros ni dinero retenido.
-- Avisos por correo de ofertas, contrataciones y mensajes.
 - La IA revisa los textos, no las fotos, voces ni archivos.
 - Los reportes se revisan en la tabla `app.reportes`; para suspender una cuenta, `app.perfiles.suspendido = true`.
 - La política de datos es un borrador: conviene que la revise un abogado antes de abrir al público.

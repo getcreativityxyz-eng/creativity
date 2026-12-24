@@ -1,6 +1,6 @@
 // Imita la API de Supabase (cuentas y funciones) sobre un Postgres local, solo para pruebas.
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import pg from 'pg';
-import { atender } from '../supabase/functions/agentes/mcp.ts'; import { crear } from '../supabase/functions/ia/ia.ts'; import Anthropic from '@anthropic-ai/sdk';
+import http from 'node:http'; import { randomBytes } from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import pg from 'pg';
+import { atender } from '../supabase/functions/agentes/mcp.ts'; import { crear } from '../supabase/functions/ia/ia.ts'; import { crear as crearCorreo } from '../supabase/functions/correo/correo.ts'; import Anthropic from '@anthropic-ai/sdk';
 const raiz = path.resolve(import.meta.dirname, '../sitio'), puerto = +process.env.PUERTO || 8099;
 export const pool = new pg.Pool({ database: process.env.PGDATABASE || 'crea' });
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -28,6 +28,14 @@ const servicio = async (f, d = {}) => { const c = await pool.connect(); try { aw
 const falso = async (_, o) => { const p = JSON.parse(o.body); modelo.pedidos.push(p); const r = await modelo.responder(p); return new Response(JSON.stringify({ id: 'msg_1', type: 'message', role: 'assistant', model: p.model, stop_reason: r.parar || 'end_turn', stop_sequence: null, content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: JSON.stringify(r) }], usage: { input_tokens: 1000, output_tokens: 100 } }), { headers: { 'content-type': 'application/json' } }); };
 export const ia = crear({ servicio, publico: async (f, d) => { try { return { data: await llamar(null, f, d), error: null }; } catch (e) { return { data: null, error: e }; } }, modelo: 'claude-opus-5-6', origenes: ['http://localhost'], claude: new Anthropic({ apiKey: 'prueba', maxRetries: 0, fetch: falso }), despues: p => pendientes.push(p),
   persona: t => { const sub = t.split('.').length == 3 ? usuario({ headers: { authorization: 'Bearer ' + t } }) : null; return { id: async () => sub, rpc: async (f, d) => { try { return { data: await llamar(sub, f, d), error: null }; } catch (e) { return { data: null, error: e }; } } }; } });
+// Los correos no salen: quedan en buzon.mensajes. Las huellas de un solo uso imitan a las de Supabase.
+export const buzon = { mensajes: [], falla: false }; const huellas = new Map();
+export const correo = crearCorreo({ servicio, web: `http://localhost:${puerto}`, url: `http://localhost:${puerto}/functions/v1/correo`, origenes: ['http://localhost'], pausa: 0, despues: p => pendientes.push(p),
+  cuenta: async t => { const sub = usuario({ headers: { authorization: 'Bearer ' + t } }), u = sub && (await pool.query('select * from auth.users where id=$1', [sub])).rows[0]; return u ? { id: u.id, correo: u.email, comprobado: !u.raw_app_meta_data.correo_sin_verificar } : null; },
+  enlace: async (tipo, c) => { const h = randomBytes(28).toString('hex'); huellas.set(h, { tipo, c }); return h; },
+  canjear: async (tipo, h) => { const x = huellas.get(h); huellas.delete(h); return x?.tipo == tipo ? (await pool.query('select id, email correo from auth.users where email=$1', [x.c])).rows[0] ?? null : null; },
+  clave: async (id, c) => c != 'contraseña-debil' && !!(await pool.query('update auth.users set encrypted_password=$2 where id=$1', [id, c])).rowCount,
+  enviar: async c => { if (buzon.falla) return false; buzon.mensajes.push(c); return true; } });
 // Storage: las reglas son las de la migración; el contenido queda en memoria.
 const guardados = new Map();
 export const comoPersona = async (sub, sql, datos) => { const c = await pool.connect(); try { await c.query('begin'); await c.query(`set local role ${sub ? 'authenticated' : 'anon'}`); await c.query("select set_config('request.jwt.claims',$1,true)", [JSON.stringify({ sub })]); const r = await c.query(sql, datos); await c.query('commit'); return r.rows; } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); } };
@@ -47,11 +55,12 @@ export const servidor = http.createServer(async (q, s) => {
   const cuerpo = crudo.toString();
   if (u.pathname == '/functions/v1/agentes') { const r = await atender(new Request(u, { method: q.method, headers: q.headers, body: q.method == 'POST' ? cuerpo : undefined }), agente, async ids => Object.fromEntries(ids.map(i => [i, `http://localhost:${puerto}/storage/v1/object/sign/archivos/${i}?token=x`]))); s.writeHead(r.status, Object.fromEntries(r.headers)); return s.end(await r.text()); }
   if (u.pathname == '/functions/v1/ia') { const r = await ia(new Request(u, { method: q.method, headers: q.headers, body: q.method == 'POST' ? cuerpo : undefined })); s.writeHead(r.status, Object.fromEntries(r.headers)); return s.end(await r.text()); }
+  if (u.pathname == '/functions/v1/correo') { const r = await correo(new Request(u, { method: q.method, headers: q.headers, body: q.method == 'POST' ? cuerpo : undefined })); s.writeHead(r.status, Object.fromEntries(r.headers)); return s.end(await r.text()); }
   const d = cuerpo ? JSON.parse(cuerpo) : {};
   try {
     if (u.pathname == '/functions/v1/registro') {
       if (!(await pool.query('select public.permitir_registro($1) v', [String(Math.random())])).rows[0].v) return json(200, { estado: 'espera' });
-      const r = await pool.query('insert into auth.users(email,encrypted_password) values($1,$2) on conflict do nothing', [d.correo, d.clave]);
+      const r = await pool.query('insert into auth.users(email,encrypted_password,raw_app_meta_data) values($1,$2,$3) on conflict do nothing', [d.correo, d.clave, { correo_sin_verificar: true }]);
       return json(200, { estado: r.rowCount ? 'creada' : 'existe' });
     }
     if (u.pathname == '/auth/v1/settings') return json(200, { external: { google: true } });

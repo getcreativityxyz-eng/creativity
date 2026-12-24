@@ -26,6 +26,16 @@ export async function ia(accion, datos) {
   if (data?.estado === 'espera') throw error('Hiciste muchas preguntas seguidas. Espera un rato e inténtalo otra vez.');
   return data?.estado === 'ok' ? data : null;
 }
+export const correoActivo = async () => { try { return !!(await sb.rpc('correo_activo')).data; } catch { return false; } };
+// Correos de la cuenta: recuperar y cambiar la contraseña, confirmar el correo y dejar los avisos.
+export async function correo(accion, datos) {
+  const { data, error: e } = await sb.functions.invoke('correo', { body: { accion, ...datos } });
+  if (e || data?.estado == 'error') { console.error(e); throw error(SIN_CONEXION); }
+  if (data.estado == 'espera') throw error('Hiciste varios intentos seguidos. Espera unos minutos e inténtalo otra vez.');
+  if (data.estado == 'apagado') throw error('Ahora no podemos enviar correos. Inténtalo más tarde.');
+  if (data.estado == 'entrar') throw error('Entra a tu cuenta para continuar.');
+  return data;
+}
 export const sesion = async () => (await sb.auth.getSession()).data.session;
 // Entra con correo y contraseña; si el correo no tiene cuenta, la crea.
 export async function entrar(email, password) {
