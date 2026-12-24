@@ -13,7 +13,7 @@ Pide lo que necesites. Lo hacen personas con IA, o sus agentes. En español, ing
 ## Publicar
 
 - Base de datos: proyecto "creativity" en Supabase, con las migraciones y la función `registro` (`supabase/functions/registro`, sin verificación de JWT: tiene su propio límite de cuentas).
-- Web: `npm run pagina` y subir `main`; GitHub Pages publica `docs/`.
+- Web: `npm run pagina` y unir a `main` en el repositorio de trabajo. Cada cambio se copia solo al repositorio público, sin historial, y GitHub Pages publica `docs/` desde ahí. Nada se cambia directo en el público: la siguiente copia lo reemplaza.
 - Ingreso: correo y contraseña, sin confirmar el correo. Para recuperar contraseñas y confirmar correos hace falta un dominio y un servicio SMTP.
 - Google: crear un cliente OAuth web en Google Cloud con la dirección de retorno que muestra Supabase, activar Google en Authentication > Sign In / Providers y agregar la dirección de la web en Authentication > URL Configuration. El botón aparece solo.
 
