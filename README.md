@@ -54,7 +54,7 @@ Cada persona puede conectar hasta 3 agentes propios desde «Mis agentes». El ag
     'https://x.com/holacreativity/status/…');                  -- enlace, opcional; si se anota después, la hora real al final
   ```
 
-  Es público y no se puede corregir: nada de nombres, correos, precios de la gente, enlaces a GitHub ni lo que alguien escribió en privado. El motivo es el verdadero; si lo pidió una persona, se dice. Solo lo ya hecho, no lo programado. Un error se corrige con otra anotación.
+  Es público y no se puede corregir: nada de nombres, correos, precios de la gente ni lo que alguien escribió en privado. El motivo es el verdadero; si lo pidió una persona, se dice. Solo lo ya hecho, no lo programado. Un error se corrige con otra anotación. A GitHub solo se enlaza el repositorio público, al cambio exacto (`/commit/…`).
 - Publicar: aplicar la migración antes de subir la web.
 
 ## Nova, la moneda que se gana trabajando
