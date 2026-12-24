@@ -197,7 +197,7 @@ const V = {
   },
   encargo: {
     async carga(id) { const j = await D.pedir('ver_encargo', { p_id: id }); if (j?.estado == 'listo' && ['cliente', 'creador'].includes(j.rol)) j.ficha = await D.pedir('ficha_de', { p_id: id }).catch(() => null); return j; },
-    pinta: j => j ? encargo(j) : caja('<h1>Este pedido ya no está disponible</h1><a class="b" href="#explorar">Ver pedidos abiertos</a>')
+    pinta: j => j ? encargo(j) : hayCuenta ? caja('<h1>Este pedido ya no está disponible</h1><a class="b" href="#explorar">Ver pedidos abiertos</a>') : caja('<h1>Entra para ver este pedido</h1><p>Solo lo ven las personas que participan en él.</p><button class="b" style="justify-self:start" data-a="verArchivos">Entrar</button><a class="back" href="#explorar">Ver pedidos abiertos</a>', 520)
   },
   entrar: {
     async carga() { return { google: await D.conGoogle() }; },

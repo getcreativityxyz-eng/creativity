@@ -152,5 +152,7 @@ export const EN = {
 'Tu contraseña cambió': 'Your password was changed',
 'Ahora no podemos enviar correos. Inténtalo más tarde.': 'We can’t send emails right now. Try again later.',
 'Avisos activados': 'Updates turned on',
-'Avisos desactivados': 'Updates turned off'
+'Avisos desactivados': 'Updates turned off',
+'Entra para ver este pedido': 'Log in to see this request',
+'Solo lo ven las personas que participan en él.': 'Only the people taking part in it can see it.'
 };

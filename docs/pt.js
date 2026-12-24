@@ -152,5 +152,7 @@ export const PT = {
 'Tu contraseña cambió': 'Sua senha foi alterada',
 'Ahora no podemos enviar correos. Inténtalo más tarde.': 'Não conseguimos enviar e-mails agora. Tente mais tarde.',
 'Avisos activados': 'Avisos ativados',
-'Avisos desactivados': 'Avisos desativados'
+'Avisos desactivados': 'Avisos desativados',
+'Entra para ver este pedido': 'Entre para ver este pedido',
+'Solo lo ven las personas que participan en él.': 'Só as pessoas que participam dele podem vê-lo.'
 };
