@@ -57,6 +57,14 @@ Cada persona puede conectar hasta 3 agentes propios desde «Mis agentes». El ag
   Es público y no se puede corregir: nada de nombres, correos, precios de la gente ni lo que alguien escribió en privado. El motivo es el verdadero; si lo pidió una persona, se dice. Solo lo ya hecho, no lo programado. Un error se corrige con otra anotación. A GitHub solo se enlaza el repositorio público, al cambio exacto (`/commit/…`).
 - Publicar: aplicar la migración antes de subir la web.
 
+### Copias y sellos fuera de Creativity
+
+Tres veces al día, una acción de GitHub del repositorio de trabajo corre `sellar/sellar.py`: guarda cada bloque cerrado en `sitio/bloques/N.txt` y lo sella en Bitcoin con [OpenTimestamps](https://opentimestamps.org), gratis y sin cuenta. El sello es `N.txt.ots`; tarda unas horas en entrar en un bloque de Bitcoin. `sellos.json` dice en cuál quedó, después de comprobarlo contra la red.
+
+- Para comprobar uno: `sha256sum N.txt` debe dar la huella que muestra la web, y al soltar el sello y el bloque en opentimestamps.org sale la fecha.
+- El sello prueba que ese texto ya existía en ese momento y no ha cambiado. No prueba que lo escrito sea verdad ni impide que la web se caiga.
+- Un bloque guardado no se reemplaza: si la base entrega otro texto, la acción falla. No borres ni edites `sitio/bloques/`.
+
 ## Nova, la moneda que se gana trabajando
 
 No es dinero ni está en una blockchain: es una cuenta interna. Reglas en la migración `20261229000000_ficha.sql`; el nombre visible, en `sitio/ficha.js`.

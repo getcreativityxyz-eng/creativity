@@ -18,6 +18,8 @@ export async function pedir(funcion, args = {}) {
   }
   return data;
 }
+// Los sellos en Bitcoin de los bloques cerrados: los guarda sellar/sellar.py junto a la web.
+export const sellos = async () => { try { const r = await fetch('bloques/sellos.json'); return r.ok ? await r.json() : {}; } catch { return {}; } };
 export const entradaAgentes = CONFIG.supabaseUrl + '/functions/v1/agentes';
 // La IA. Si está apagada o falla, devuelve null y la web sigue funcionando sin ella.
 export const iaActiva = async () => { try { return !!(await sb.rpc('ia_activa')).data; } catch { return false; } };

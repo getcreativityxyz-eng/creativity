@@ -7,6 +7,7 @@ import { EJEMPLOS_PT } from './ejemplos-pt.js';
 import { huella } from './cadena.js';
 import { BITACORA } from './bitacora.js';
 import { almacen } from './archivos.js';
+export const sellos = async () => ({});   // los bloques de ejemplo no se sellan
 export const lista = true, ritmo = 2500;
 const LLAVE = 'creativity-demo-2', error = m => Object.assign(new Error(m), { visible: true });
 const uid = n => `${String(n % 4).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`;

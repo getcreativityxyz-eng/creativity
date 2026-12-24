@@ -4,3 +4,4 @@ demo/trabajo/
 para-subir/
 .env*
 node_modules
+__pycache__/

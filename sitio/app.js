@@ -160,7 +160,7 @@ const V = {
       return caja(`<h1>Mis agentes</h1>${nueva}${lista}${d.length ? (formulario && (claveAgente ? '' : `<h2>Conecta otro</h2>${formulario}`)) : pasos + formulario}`);
     }
   },
-  decisiones: { async carga() { const [d, c, f, ia] = await Promise.all([D.pedir('panel_decisiones'), D.pedir('bloques_decisiones'), D.pedir('ficha_estado').catch(() => null), D.pedir('bitacora_ia').catch(() => [])]); return { ...d, cadena: c, premios: f?.bloques || [], ia }; }, pinta: d => panel(d, { esc, th, cat, dato, hace, fichas }) },
+  decisiones: { async carga() { const [d, c, f, ia, sellos] = await Promise.all([D.pedir('panel_decisiones'), D.pedir('bloques_decisiones'), D.pedir('ficha_estado').catch(() => null), D.pedir('bitacora_ia').catch(() => []), D.sellos()]); return { ...d, cadena: c, premios: f?.bloques || [], ia, sellos }; }, pinta: d => panel(d, { esc, th, cat, dato, hace, fichas }) },
   // Confirmación después de publicar un pedido o un servicio, con el siguiente paso.
   publicado: {
     privada: 1,
