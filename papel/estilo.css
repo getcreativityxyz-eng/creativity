@@ -1,0 +1,18 @@
+@page{size:Letter;margin:25mm 27mm 24mm}
+*{box-sizing:border-box}
+body{font:11.2pt/1.36 "Liberation Serif","Times New Roman",serif;color:#000;margin:0;text-align:justify;hyphens:auto}
+h1{font-size:19pt;text-align:center;margin:8mm 6mm 5mm;line-height:1.2;hyphens:none}
+.f{text-align:center;margin:0 0 9mm;line-height:1.4}
+.r{margin:0 11mm 8mm}
+h2{font-size:13pt;margin:6.5mm 0 2mm;text-align:left;break-after:avoid;hyphens:none}
+p{margin:0 0 2.6mm;text-indent:5mm;orphans:3;widows:3}
+.r p,.n,.f{text-indent:0}
+ol,ul{margin:1mm 0 3mm;padding-left:11mm}li{margin-bottom:1mm}
+figure{margin:4mm 0 5mm;break-inside:avoid;text-align:center}
+svg{max-width:100%;height:auto}svg text{font:12px "Liberation Sans",Arial,sans-serif}
+figcaption{font-size:9.6pt;font-style:italic;margin-top:2mm;text-align:center}
+table{border-collapse:collapse;margin:3mm auto 4mm;font-size:10pt;break-inside:avoid;text-align:left;hyphens:none}
+th{border-bottom:1px solid #000;border-top:1px solid #000}td,th{padding:1.1mm 3.2mm;vertical-align:top}tr:last-child td{border-bottom:1px solid #000}
+.num td,.num th{text-align:right}
+.e{text-align:center;text-indent:0;font-style:italic;margin:3mm 0}
+.ref{font-size:10pt;text-align:left;hyphens:none}.ref p{text-indent:-8mm;padding-left:8mm;margin-bottom:1.6mm}

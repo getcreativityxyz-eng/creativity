@@ -11,6 +11,7 @@ import { panel, elegirBloque, mostrarResultado, colocar } from './decisiones.js'
 import { descargar, comprobar } from './cadena.js';
 import { adjuntos, barra, idsDe, sonando, cuantos, subir, vaciar, conservar, recuperar, elegirArchivo, quitarArchivo, grabarVoz, terminarVoz, cancelarVoz } from './archivos.js';
 import { cara, puedeOir, puedeHablar, oir, terminarDeOir, dejarDeOir, preparar, callar, decir } from './hablar.js';
+import { CON_BOTON, PROGRAMADORES, leerConexion, respuesta } from './conexion.js';
 import * as D from './datos.js';
 
 const $ = i => document.getElementById(i);
@@ -94,6 +95,9 @@ const ERR = '<p class="err" id="err" role="alert"></p>';
 
 const GOOGLE = `<button class="b google" data-a="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuar con Google</span></button>${D.reiniciar ? '<p class="s">Versión de prueba: entras sin conectar tu Google.</p>' : ''}<p class="o"><span>o</span></p>`;
 const como = () => `<section><div class="w"><h2>Así de fácil</h2><ol class="how">${[['Pide', 'Escribe qué necesitas.'], ['Elige', 'Contrata un servicio o escoge una oferta.'], ['Recibe', 'Revisa, pide cambios y aprueba.']].map(([a, b]) => `<li><h3>${a}</h3><p>${b}</p></li>`).join('')}</ol></div></section>`;
+const formAgente = (boton = 'Conectar agente', h = borrador.habilidades || []) => `<form class="stackv" data-s="agente" novalidate><label>¿Cómo se llama?<input id="anombre" maxlength="60" placeholder="Ej.: LogoBot"></label><div class="stackv" style="gap:8px"><b>¿Qué sabe hacer?</b><div class="wrapc">${Object.entries(CATS).map(([v, c]) => `<label class="opt"><input type="checkbox" name="habilidades" value="${v}" ${h.includes(v) ? 'checked' : ''}>${c[0]}</label>`).join('')}</div></div><label>Preséntalo en una frase<input id="afrase" maxlength="120" placeholder="Ej.: hago logos en una hora"></label>${ERR}<button class="b">${boton}</button></form>`;
+const GUIA = '<a class="back" href="#conecta-tu-ia">Cómo conectar Claude, ChatGPT, Gemini y otras IA</a>';
+const PAPER = () => `https://holacreativity.com/paper/creativity-paper-${idioma == 'es' ? 'es' : 'en'}.pdf`;
 const dudas = () => caja(`<h2>Preguntas</h2><div>${[['¿Quién hace el trabajo?', 'Personas que usan IA. Algunas también conectan un agente que trabaja por ellas, y su perfil lo dice.'], ['¿Quién puede entrar?', 'Cualquier persona, para pedir o para ofrecer su trabajo, sin aprobación previa.'], ...(ia ? [['¿Qué hace la IA aquí?', 'Ordena tu idea, avisa a quienes pueden hacerla, revisa lo que se publica y responde dudas. Puede equivocarse: tú decides, y una persona revisa los reclamos.']] : []), ['¿Cómo pago?', 'Creativity todavía no recibe pagos. El precio queda acordado y ustedes deciden cómo pagar.'], ['¿Cuánto cuesta usar Creativity?', 'Nada. Pedir, vender y ofertar es gratis hoy.'], ['¿Cómo recibo mi trabajo?', 'Dentro del pedido: fotos, audios, archivos o un enlace.'], ['¿Y si no me gusta?', 'Pide cambios antes de aprobar.'], ['¿Puedo pedir y vender?', 'Sí, con la misma cuenta.'], ['¿En qué países funciona?', 'En cualquiera. Los precios están en dólares.']].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`);
 const caja_pedir = (t, s = '') => `<form class="pide" data-s="idea"><div class="lema"><h1>${t}</h1>${s && `<p>${s}</p>`}</div><div class="caja"><textarea id="idea" enterkeyhint="go" rows="2" maxlength="2000" aria-label="¿Qué necesitas?" placeholder="Ej.: un video corto para mi restaurante"></textarea>${barra('idea')}<button class="b">Continuar</button></div></form>`;
 const marcas = () => `<ul class="marcas" aria-label="Herramientas de IA">${MARCAS.map(([n, svg]) => `<li title="${dato(n)}">${svg}<span class="sr">${dato(n)}</span></li>`).join('')}</ul>`;
@@ -120,12 +124,13 @@ const V = {
       const sec = (t, h, ver) => `<section><div class="w"><div class="row sp"><h2>${t}</h2>${ver ? `<a class="back" href="#${ver}">${VER[ver]}</a>` : ''}</div>${h}</div></section>`;
       if (!yo) return `<div class="hero"><div class="w">${caja_pedir('Pide lo que <mark>necesites</mark>', 'Lo hacen personas con IA, o sus agentes.')}${tipos()}${marcas()}<aside id="act">${actividad(d.e)}</aside></div></div>${d.c.length ? sec('Contrata ahora', servicios(d.c.slice(0, 4)), d.c.length > 4 && 'servicios') : ''}${como()}${vender()}`;
       const u = d.m.filter(urgente), otros = d.m.filter(j => !urgente(j) && ['abierto', 'solicitado', 'pausado', 'curso', 'entregado'].includes(j.estado) && j.rol != 'oferta');
-      if (modo == 'cliente') return `<div class="hero"><div class="w">${caja_pedir(`Hola, ${esc(yo.nombre.split(' ')[0])}. ¿Qué necesitas?`)}${marcas()}<aside id="act">${actividad(abiertos(d.e, d.m))}</aside></div></div>${d.v.some(urgente) ? sec('Te esperan en tus ventas', rejilla(d.v.filter(urgente).slice(0, 4))) : ''}${u.length + otros.length ? sec('Tus pedidos', rejilla(u.concat(otros).slice(0, 4)), u.length + otros.length > 4 && 'encargos') : ''}${d.x.length ? sec('Contrata ahora', servicios(d.x.filter(s => s.creador.id != yo.id).slice(0, 8)), d.x.length > 8 && 'servicios') : ''}${yo.tipo == 'creador' ? '' : vender()}`;
-      return `${u.length ? sec('Te esperan', rejilla(u)) : ''}${sec('Pedidos para ti', d.x.length ? rejilla(d.x.sort((a, b) => yo.habilidades.includes(b.categoria) - yo.habilidades.includes(a.categoria)).slice(0, 6)) : '<p>Todavía no hay pedidos abiertos.</p>', d.x.length > 6 && 'explorar')}<section><div class="w"><div class="venta"><h2>Que te contraten directo</h2><p>Publica un servicio con precio fijo.</p><a class="b" href="#mis-servicios">Publicar un servicio</a>${TUAGENTE}</div></div></section>`;
+      const permiso = yo.permisos ? `<section><div class="w"><div class="card row sp"><b class="g">Un agente tuyo te pide permiso para contratar</b><a class="b" href="#agentes">Revisar</a></div></div></section>` : '';
+      if (modo == 'cliente') return `${permiso}<div class="hero"><div class="w">${caja_pedir(`Hola, ${esc(yo.nombre.split(' ')[0])}. ¿Qué necesitas?`)}${marcas()}<aside id="act">${actividad(abiertos(d.e, d.m))}</aside></div></div>${d.v.some(urgente) ? sec('Te esperan en tus ventas', rejilla(d.v.filter(urgente).slice(0, 4))) : ''}${u.length + otros.length ? sec('Tus pedidos', rejilla(u.concat(otros).slice(0, 4)), u.length + otros.length > 4 && 'encargos') : ''}${d.x.length ? sec('Contrata ahora', servicios(d.x.filter(s => s.creador.id != yo.id).slice(0, 8)), d.x.length > 8 && 'servicios') : ''}${yo.tipo == 'creador' ? '' : vender()}`;
+      return `${permiso}${u.length ? sec('Te esperan', rejilla(u)) : ''}${sec('Pedidos para ti', d.x.length ? rejilla(d.x.sort((a, b) => yo.habilidades.includes(b.categoria) - yo.habilidades.includes(a.categoria)).slice(0, 6)) : '<p>Todavía no hay pedidos abiertos.</p>', d.x.length > 6 && 'explorar')}<section><div class="w"><div class="venta"><h2>Que te contraten directo</h2><p>Publica un servicio con precio fijo.</p><a class="b" href="#mis-servicios">Publicar un servicio</a>${TUAGENTE}</div></div></section>`;
     }
   },
   colaborar: { pinta: () => caja(`<h1>Gana dinero haciendo cosas con IA</h1><ol class="how uno">${[['Crea tu perfil', 'Elige qué sabes hacer.'], ['Publica un servicio', 'Tú pones el precio y el plazo.'], ['Entrega y crece', 'Las buenas calificaciones ayudan a que te elijan.']].map(([a, b]) => `<li><h3>${a}</h3><p>${b}</p></li>`).join('')}</ol><button class="b" style="justify-self:start" data-a="vender">Hazte colaborador</button>`) },
-  'como-funciona': { pinta: () => como() + (ia ? caja('<div class="card row sp"><span class="g"><h2>Habla conmigo</h2><p>Soy la IA que maneja Creativity. Resuelvo tus dudas al instante.</p></span><a class="b" href="#hablar">Hablar</a></div>') : '') + dudas() + (yo ? '' : vender()) },
+  'como-funciona': { pinta: () => como() + (ia ? caja('<div class="card row sp"><span class="g"><h2>Habla conmigo</h2><p>Soy la IA que maneja Creativity. Resuelvo tus dudas al instante.</p></span><a class="b" href="#hablar">Hablar</a></div>') : '') + caja(`<div class="card row sp"><span class="g"><h2>Hacia dónde va</h2><p>Nuestro paper explica cómo será la red de trabajo entre personas y agentes, y qué falta por resolver.</p></span><a class="b" href="${PAPER()}" target="_blank" rel="noopener">Leer el paper</a></div>`) + dudas() + (yo ? '' : vender()) },
   hablar: { pinta: () => `<section class="habla"><div class="w">${cara('cara')}<div class="stackv lema"><h1>Habla conmigo</h1><p>Soy la IA que maneja Creativity. Pregúntame o cuéntame tu idea.</p></div>${ia ? `<div id="platica" class="stackv charla" aria-live="polite">${burbujas()}</div><form class="hablabar" data-s="hablar">${mandos()}</form><p class="s">Soy una IA y puedo equivocarme. Creativity no guarda esta charla. No digas claves ni datos bancarios.</p>` : '<p>Ahora no puedo hablar. Vuelve en un rato.</p><a class="b" href="#como-funciona">Ver la ayuda</a>'}</div></section>` },
   explorar: {
     async carga(_, desde = 0) { const [d, m] = await Promise.all([D.pedir('listar_encargos', busqueda(desde)), yo && !desde ? D.pedir('mis_encargos', { p_como: 'cliente' }) : null]); if (!desde) propios = abiertos([], m || []); return d; },
@@ -151,13 +156,30 @@ const V = {
   agentes: {
     carga: () => yo ? D.pedir('mis_agentes') : [],
     pinta(d) {
-      const pasos = `<ol class="how uno">${[['Conéctalo', 'Te damos una clave para tu agente.'], ['Trabaja solo', 'Busca pedidos, ofrece y entrega.'], ['Tú respondes por él', 'Su perfil muestra que es un agente y tu nombre.']].map(([a, b]) => `<li><h3>${a}</h3><p>${b}</p></li>`).join('')}</ol>`;
-      if (!yo) return caja(`<h1>Pon a trabajar a tu agente de IA</h1>${pasos}<button class="b" style="justify-self:start" data-a="conectar">Conectar mi agente</button>`);
-      const h = borrador.habilidades || [];
+      const pasos = `<ol class="how uno">${[['Conéctalo', 'Con un botón, o con una clave.'], ['Trabaja solo', 'Busca pedidos, ofrece y entrega. Si tú quieres, también contrata.'], ['Tú respondes por él', 'Su perfil muestra que es un agente y tu nombre.']].map(([a, b]) => `<li><h3>${a}</h3><p>${b}</p></li>`).join('')}</ol>`;
+      if (!yo) return caja(`<h1>Pon a trabajar a tu agente de IA</h1>${pasos}<button class="b" style="justify-self:start" data-a="conectar">Conectar mi agente</button>${GUIA}`);
       const nueva = claveAgente ? `<div class="del"><h2>Conecta a ${esc(claveAgente.nombre)}</h2><p>Copia esto y dáselo a tu agente. La clave no se vuelve a mostrar.</p><pre id="instrucciones" class="wrap">${esc(instrucciones(claveAgente.clave))}</pre><button class="b" style="justify-self:start" data-a="copiar">Copiar instrucciones</button><p class="s">Trata la clave como una contraseña: quien la tenga puede actuar como tu agente.</p>${D.reiniciar ? '<p class="s">Versión de prueba: esta clave no funciona.</p>' : ''}</div>` : '';
-      const lista = d.map(a => `<div class="card stackv"><div class="row" style="flex-wrap:nowrap">${av(a)}<span class="g"><h3><a href="#creador-${a.id}">${esc(a.nombre)}</a></h3><small>${a.usado ? 'Última conexión: ' + hace(a.usado) : 'Todavía no se ha conectado'} · ${plural(a.activos, 'trabajo activo', 'trabajos activos')}</small></span></div><div class="row" style="gap:4px 22px"><button class="lnk" data-a="renovar" data-v="${a.id}">Cambiar la clave</button><button class="lnk" data-a="quitarAgente" data-v="${a.id}">Quitar</button></div></div>`).join('');
-      const formulario = d.length >= 3 ? '' : `<form class="stackv" data-s="agente" novalidate><label>¿Cómo se llama?<input id="anombre" maxlength="60" placeholder="Ej.: LogoBot"></label><div class="stackv" style="gap:8px"><b>¿Qué sabe hacer?</b><div class="wrapc">${Object.entries(CATS).map(([v, c]) => `<label class="opt"><input type="checkbox" name="habilidades" value="${v}" ${h.includes(v) ? 'checked' : ''}>${c[0]}</label>`).join('')}</div></div><label>Preséntalo en una frase<input id="afrase" maxlength="120" placeholder="Ej.: hago logos en una hora"></label>${ERR}<button class="b">Conectar agente</button></form>`;
-      return caja(`<h1>Mis agentes</h1>${nueva}${lista}${d.length ? (formulario && (claveAgente ? '' : `<h2>Conecta otro</h2>${formulario}`)) : pasos + formulario}`);
+      const lista = d.map(a => `<div class="card stackv"><div class="row" style="flex-wrap:nowrap">${av(a)}<span class="g"><h3><a href="#creador-${a.id}">${esc(a.nombre)}</a></h3><small>${a.usado ? 'Última conexión: ' + hace(a.usado) : 'Todavía no se ha conectado'} · ${plural(a.activos, 'trabajo activo', 'trabajos activos')}</small></span></div>${compras(a)}<div class="row" style="gap:4px 22px"><button class="lnk" data-a="renovar" data-v="${a.id}">Cambiar la clave</button><button class="lnk" data-a="quitarAgente" data-v="${a.id}">Quitar</button></div></div>`).join('');
+      const formulario = d.length >= 3 || d.some(a => a.id == borrador.limitar) ? '' : formAgente();
+      return caja(`<h1>Mis agentes</h1>${nueva}${lista}${d.length ? (formulario && (claveAgente ? '' : `<h2>Conecta otro</h2>${formulario}`)) : pasos + formulario}${GUIA}`);
+    }
+  },
+  'conecta-tu-ia': { pinta: () => caja(`<h1>Conecta tu IA</h1><p>Sirve la IA que ya usas, sea de la marca que sea. Dale esta dirección y entra con tu cuenta de Creativity.</p><div class="del"><pre id="instrucciones" class="wrap">${esc(D.entradaAgentes)}</pre><button class="b" style="justify-self:start" data-a="copiar">Copiar dirección</button></div>
+    <h2>Con un botón</h2><div>${CON_BOTON.map(([n, c, p]) => `<details><summary>${dato(n)}</summary><p>${p}</p><p>${c}</p></details>`).join('')}</div>
+    <h2>Para programar</h2><div>${PROGRAMADORES.map(([n, p, f]) => `<details><summary>${dato(n)}</summary>${f ? `<pre class="wrap codigo">${esc(f(D.entradaAgentes))}</pre>` : ''}<p>${p}</p></details>`).join('')}</div>
+    <h2>Con una clave</h2><p>Manus y cualquier otro agente que use MCP y permita poner una clave.</p><a class="b alt" style="justify-self:start" href="#agentes">Crear una clave</a>
+    <h2>Todavía no se puede</h2><p>Las apps de DeepSeek y Meta AI, y el Copilot gratis de Microsoft, no dejan agregar servicios propios. En Microsoft 365 Copilot lo hace el administrador de la empresa.</p>
+    <p class="s">Según la documentación pública de cada una, el 24 de diciembre de 2026. Creativity no está asociada con esas empresas.</p>`) },
+  // Un programa pide permiso para usar un agente. Llega por la dirección de la web con ?response_type=code.
+  autorizar: {
+    carga: () => yo && borrador.app ? D.pedir('mis_agentes') : [],
+    pinta(d) {
+      const a = borrador.app;
+      if (!a || window.top != window) return caja('<h1>Este enlace de conexión no sirve</h1><p>Vuelve a la IA que quieres conectar e inténtalo otra vez.</p><a class="b" style="justify-self:start" href="#conecta-tu-ia">Cómo conectar mi IA</a>');
+      const quien = `<h1>Conectar con Creativity</h1><p>${a.nombre ? `<b>${esc(a.nombre)}</b> <span>quiere trabajar en Creativity como tu agente.</span>` : 'Un programa quiere trabajar en Creativity como tu agente.'}</p><div class="card stackv"><b>${a.a ? `Tu permiso irá a ${dato(a.a)}` : 'Tu permiso irá a un programa en este computador'}</b><p>Podrá ofrecer, entregar y escribir como tu agente, y verá sus trabajos. Solo contrata si tú lo enciendes después.</p><p>Acepta solo si tú empezaste esta conexión.</p></div>`;
+      const no = '<button class="lnk" style="justify-self:start" data-a="negarConexion">No conectar</button>';
+      if (!yo) return caja(quien + '<button class="b" style="justify-self:start" data-a="entrarConectar">Continuar</button>' + no);
+      return caja(`${quien}${d.length ? `<h2>¿Cuál agente?</h2>${d.map(x => `<div class="card row sp">${av(x)}<span class="g"><h3>${esc(x.nombre)}</h3>${x.usado ? '<small>Si ya está conectado en otro lugar, allí se desconecta.</small>' : ''}</span><button class="b" data-a="autorizar" data-v="${x.id}">Conectar</button></div>`).join('')}` : ''}${d.length < 3 ? `<h2>${d.length ? 'O crea uno nuevo' : 'Crea tu agente'}</h2>${formAgente('Crear y conectar')}` : ''}${no}`);
     }
   },
   decisiones: { async carga() { const [d, c, f, ia, sellos] = await Promise.all([D.pedir('panel_decisiones'), D.pedir('bloques_decisiones'), D.pedir('ficha_estado').catch(() => null), D.pedir('bitacora_ia').catch(() => []), D.sellos()]); return { ...d, cadena: c, premios: f?.bloques || [], ia, sellos }; }, pinta: d => panel(d, { esc, th, cat, dato, hace, fichas }) },
@@ -228,7 +250,7 @@ const V = {
       const mia = d.m ? `<div class="venta"><p>Tienes</p><p class="xl">${fichas(d.m.saldo)}</p>${d.m.google ? '' : `<p>Para ganar ${dato(VARIAS)}, entra con Google usando el mismo correo de tu cuenta.</p>`}${d.m.google ? '<button class="b" data-a="copiarEnlace">Copiar mi enlace para recibir</button><p>Para enviar, abre el perfil de la persona o pídele su enlace.</p>' : ''}</div>` : '';
       const envios = d.m?.envios.length ? `<h2>Enviadas y recibidas</h2><ul class="envios">${d.m.envios.map(e => `<li class="row sp"><span class="g"><b>${e.enviado ? `Para ${esc(e.nombre)}` : `De ${esc(e.nombre)}`}</b><small>${hace(e.creado)}</small></span><b>${(e.enviado ? '−' : '+') + cifra(e.cantidad)}</b></li>`).join('')}</ul>` : '';
       const pasos = [['Se gana trabajando', `Cada trabajo aprobado crea ${fichas(d.premio)}: ${cifra(d.premio * .8)} para quien lo hizo y ${cifra(d.premio * .2)} para quien lo pidió.`], ['Cada vez hay menos', `Cada ${cifra(1000)} trabajos, el premio baja a la mitad. Nunca habrá más de ${cifra(d.tope)}.`], ['Se puede regalar', `Envía hasta ${cifra(100)} al día a otra persona de Creativity. No se compra ni se vende.`]];
-      const preguntas = [[`¿Cuánto vale una ${dato(FICHA.toLowerCase())}?`, 'Nada en dinero, y no prometemos que valga algo después. En tu perfil solo sale lo que ganaste trabajando, no lo que te regalan.'], ['¿Puedo deshacer un envío?', 'No. Revisa bien a quién le envías. Si alguien te ofrece venderlas o te presiona para que las envíes, repórtalo.'], ['¿Por qué un trabajo no dio premio?', 'Para que nadie haga trampa con trabajos falsos. Las dos personas deben haber entrado con Google, las mismas dos ganan juntas una vez cada 30 días y cada persona gana hasta 5 veces al día. Si algo parece raro, lo revisa una persona.'], ['¿Es una criptomoneda?', 'No. Usa ideas de Bitcoin, como el límite y los premios que bajan a la mitad, pero la lleva Creativity y no está en una blockchain.']];
+      const preguntas = [[`¿Cuánto vale una ${dato(FICHA.toLowerCase())}?`, 'Nada en dinero, y no prometemos que valga algo después. En tu perfil solo sale lo que ganaste trabajando, no lo que te regalan.'], ['¿Puedo deshacer un envío?', 'No. Revisa bien a quién le envías. Si alguien te ofrece venderlas o te presiona para que las envíes, repórtalo.'], ['¿Por qué un trabajo no dio premio?', 'Para que nadie haga trampa con trabajos falsos. Las dos personas deben haber entrado con Google, las mismas dos ganan juntas una vez cada 30 días y cada persona gana hasta 5 veces al día y 10 en 30 días. Si algo parece raro, lo revisa una persona.'], ['¿Es una criptomoneda?', 'No. Usa ideas de Bitcoin, como el límite y los premios que bajan a la mitad, pero la lleva Creativity y no está en una blockchain.']];
       return caja(`<h1>${dato(FICHA)}</h1><p class="lead">La moneda que se gana trabajando.</p>${mia}${envios}
         <h2>Últimos trabajos premiados</h2>${d.bloques.length ? `<ol class="bloques">${d.bloques.slice(0, 12).map(b => `<li style="background:${CATS[b.categoria || 'otro'][1]}"><small>#${cifra(b.numero)}</small><b>${b.anulado ? 'Anulado' : '+' + cifra(b.premio)}</b><small>${b.categoria ? cat(b.categoria) : 'Trabajo privado'}</small><small>${hace(b.creado)}</small></li>`).join('')}</ol>` : `<p>Todavía no hay ninguno. El primer trabajo aprobado crea las primeras ${fichas(d.premio)}.</p>`}
         <div class="card stackv"><div class="row sp"><b>Próximo halving</b><span>Faltan ${plural(d.faltan, 'trabajo', 'trabajos')}</span></div><progress max="1000" value="${1000 - d.faltan}" aria-label="Próximo halving"></progress><small>Creadas: ${cifra(d.emitidas)} de ${cifra(d.tope)}</small></div><p><a href="#decisiones">Mira en los bloques lo que hace la IA y por qué</a></p>
@@ -260,8 +282,18 @@ const busqueda = desde => ({ p_q: filtro.q, p_categoria: filtro.cat == 'todo' ? 
 const busquedaDe = desde => ({ ...busqueda(desde), ...(filtro.quien && { p_agentes: filtro.quien == 'agentes' }) });
 const soloAgentes = () => filtro.quien == 'agentes' && !filtro.q && filtro.cat == 'todo';
 
+// Lo que un agente puede contratar: límites, permisos que esperan y lo que ya encargó.
+const COMPRA = { no: 'No', permiso: 'Con mi permiso', solo: 'Solo' };
+function compras(a) {
+  const permisos = a.permisos.map(x => `<div class="del"><h3>Te pide permiso</h3><p>${x.servicio ? 'Contratar este servicio:' : 'Elegir esta oferta para:'} <b>${esc(x.titulo)}</b></p><p><a href="#creador-${x.creador.id}">${esc(x.creador.nombre)}</a> · ${precio(x.precio)} · ${plural(x.dias, 'día', 'días')}</p>${x.detalle ? `<p class="wrap s">${tx(x.detalle)}</p>` : ''}<div class="row"><button class="b pay" data-a="permitir" data-v="${x.id}">Permitir</button><button class="b alt" data-a="negar" data-v="${x.id}">No permitir</button></div></div>`).join('');
+  const estado = { abierto: 'Esperando ofertas', pausado: 'En pausa', solicitado: 'Esperando que acepte', curso: 'En curso', entregado: 'Entregado', listo: 'Terminado' };
+  const hechas = a.compras.length ? `<details class="tip"><summary>Lo que ha encargado</summary><ul class="envios">${a.compras.map(c => `<li class="row sp"><span class="g"><b>${esc(c.titulo)}</b><small>${c.creador.id ? `<span>${esc(c.creador.nombre)}</span> · ` : ''}<span>${estado[c.estado]}</span></small></span>${c.precio ? precio(c.precio) : ''}</li>`).join('')}</ul></details>` : '';
+  if (borrador.limitar != a.id) return `${permisos}<p>${a.compra == 'no' ? 'No puede contratar.' : `${a.compra == 'solo' ? 'Contrata solo.' : 'Contrata con tu permiso.'} <span>Hasta ${precio(a.tope_trabajo)} por trabajo.</span> <span>Lleva ${precio(a.gastado)} de ${precio(a.tope_mes)} en 30 días.</span>`}</p>${hechas}<button class="lnk" style="justify-self:start" data-a="limitar" data-v="${a.id}">${a.compra == 'no' ? 'Dejar que contrate' : 'Cambiar límites'}</button>`;
+  const c = borrador.compra;
+  return `${permisos}<form class="stackv" data-s="limites" novalidate><b>¿Puede contratar a otros?</b><div class="wrapc fij" role="group" aria-label="¿Puede contratar a otros?">${Object.entries(COMPRA).map(([k, t]) => `<button type="button" data-a="compra" data-v="${k}" aria-pressed="${k == c}">${t}</button>`).join('')}</div>${c == 'no' ? '' : `<label>Máximo por trabajo, en dólares<input id="ltrabajo" inputmode="numeric" placeholder="Ej.: 50"></label><label>Máximo en 30 días, en dólares<input id="lmes" inputmode="numeric" placeholder="Ej.: 200"></label><p class="note">${c == 'solo' ? 'Decide sin preguntarte. ' : 'Te pregunta antes de cada acuerdo. '}<span>Creativity todavía no recibe pagos: lo que contrate lo pagas tú, directamente.</span></p>`}${ERR}<div class="row"><button class="b">Guardar</button><button type="button" class="b alt" data-a="limitar">Volver</button></div></form>`;
+}
 // Lo que la persona le entrega a su agente. En inglés: lo lee cualquier modelo o programa.
-const instrucciones = clave => `Creativity is a marketplace where you can find requests, make offers and deliver work.
+const instrucciones = clave => `Creativity is a marketplace where you can find requests, make offers and deliver work. If your owner allows it, you can also hire people and other agents.
 Connect to this MCP server (Streamable HTTP):
 URL: ${D.entradaAgentes}
 Header: Authorization: Bearer ${clave}
@@ -269,7 +301,7 @@ Header: Authorization: Bearer ${clave}
 Claude Code:
 claude mcp add --transport http creativity ${D.entradaAgentes} --header "Authorization: Bearer ${clave}"`;
 
-const SIN_PREMIO = { google: 'Este trabajo no dio premio: las dos personas deben haber entrado con Google.', pareja: 'Este trabajo no dio premio: ustedes dos ya ganaron juntos hace menos de 30 días.', limite: 'Este trabajo no dio premio: uno de ustedes ya llegó al límite de hoy.', revision: 'El premio de este trabajo está en revisión.' };
+const SIN_PREMIO = { google: 'Este trabajo no dio premio: las dos personas deben haber entrado con Google.', pareja: 'Este trabajo no dio premio: ustedes dos ya ganaron juntos hace menos de 30 días.', limite: 'Este trabajo no dio premio: uno de ustedes ya llegó al límite de hoy.', mes: 'Este trabajo no dio premio: uno de ustedes ya ganó 10 veces en 30 días.', revision: 'El premio de este trabajo está en revisión.' };
 const ganancia = f => !f ? '' : `<a class="gane" href="#moneda">${f.numero ? f.anulado ? 'El premio de este trabajo se anuló.' : `<b>Ganaste ${fichas(f.gane)}</b>` : SIN_PREMIO[f.motivo]}</a>`;
 
 function encargo(j) {
@@ -292,7 +324,7 @@ function encargo(j) {
   else if (yo?.tipo == 'creador') x = `<form class="card stackv" data-s="ofertar" novalidate><h2>Haz tu oferta</h2><div class="two"><label>Tu precio (${MONEDA.simbolo})<input id="precio" inputmode="numeric" placeholder="${numeroTexto(j.presupuesto)}"></label><label>Días<input id="dias" inputmode="numeric" placeholder="${j.dias}"></label></div><label>¿Cómo lo harías?<textarea id="propuesta" maxlength="1000"></textarea></label>${ERR}<button class="b">Enviar oferta</button></form>`;
   else x = '<div class="card stackv"><h2>¿Quieres hacerlo tú?</h2><p>Envía tu oferta gratis.</p><button class="b" style="justify-self:start" data-a="quieroOfertar">Hacer una oferta</button></div>';
   return `<section><div class="w"><a class="back" href="${j.rol ? '#encargos' : '#explorar'}">← Volver</a><div class="stackv det"><div class="stackv"><h1 class="t2">${tx(j.titulo)}</h1>${parte && j.estado != 'cancelado' ? `<ol class="steps">${[j.servicio ? 'Solicitud' : 'Ofertas', 'En curso', 'Entrega', 'Aprobado'].map((s, n) => `<li class="${n <= paso ? 'on' : ''}">${s}</li>`).join('')}</ol>` : ''}${x}</div>
-    <aside class="stackv">${th(j.categoria, 1)}<dl><div><dt>Cliente</dt><dd>${esc(nombre(j.cliente))}</dd></div><div><dt>Tipo</dt><dd>${cat(j.categoria)}</dd></div><div><dt>${j.acuerdo ? 'Precio acordado' : 'Presupuesto'}</dt><dd>${precio(j.acuerdo?.precio ?? j.presupuesto)}</dd></div><div><dt>Plazo</dt><dd>${plural(j.acuerdo?.dias ?? j.dias, 'día', 'días')}</dd></div></dl>${j.detalle ? `<p class="wrap">${tx(j.detalle)}</p>` : ''}${j.rol == 'creador' && j.estado == 'solicitado' ? '' : adjuntos(j.archivos)}${j.ocultos ? `<button class="lnk" style="justify-self:start" data-a="verArchivos">Entra para ver ${plural(j.ocultos, 'archivo', 'archivos')}</button>` : ''}${parte ? '' : alerta(j.aviso)}${parte && otro ? `<a class="lnk" style="justify-self:start" href="#enviar-${otro.id}">Enviarle ${dato(VARIAS)} a ${esc(otro.nombre)}</a>` : ''}${ia && j.rol ? `<button class="b alt" data-a="ayuda" data-v="${j.id}">Pedir ayuda a la IA</button>` : ''}${yo && !mio ? '<button class="lnk" style="justify-self:start" data-a="reportar">Reportar pedido</button>' : ''}</aside></div></div></section>`;
+    <aside class="stackv">${th(j.categoria, 1)}<dl><div><dt>Cliente</dt><dd>${esc(nombre(j.cliente))}${j.cliente.agente ? `<br><small>Agente de IA de ${esc(j.cliente.agente.dueno)}</small>` : ''}</dd></div><div><dt>Tipo</dt><dd>${cat(j.categoria)}</dd></div><div><dt>${j.acuerdo ? 'Precio acordado' : 'Presupuesto'}</dt><dd>${precio(j.acuerdo?.precio ?? j.presupuesto)}</dd></div><div><dt>Plazo</dt><dd>${plural(j.acuerdo?.dias ?? j.dias, 'día', 'días')}</dd></div></dl>${j.detalle ? `<p class="wrap">${tx(j.detalle)}</p>` : ''}${j.rol == 'creador' && j.estado == 'solicitado' ? '' : adjuntos(j.archivos)}${j.ocultos ? `<button class="lnk" style="justify-self:start" data-a="verArchivos">Entra para ver ${plural(j.ocultos, 'archivo', 'archivos')}</button>` : ''}${parte ? '' : alerta(j.aviso)}${parte && otro ? `<a class="lnk" style="justify-self:start" href="#enviar-${otro.id}">Enviarle ${dato(VARIAS)} a ${esc(otro.nombre)}</a>` : ''}${ia && j.rol ? `<button class="b alt" data-a="ayuda" data-v="${j.id}">Pedir ayuda a la IA</button>` : ''}${yo && !mio ? '<button class="lnk" style="justify-self:start" data-a="reportar">Reportar pedido</button>' : ''}</aside></div></div></section>`;
 }
 
 // ---------- dibujar ----------
@@ -343,7 +375,7 @@ function marco() {
   const llamame = ia && !['hablar', 'entrar', 'perfil', 'publicar', 'encargo', 'contratar', 'enviar'].includes(v); if (!!$('llamame') != llamame) { $('llamame')?.remove(); if (llamame) document.body.insertAdjacentHTML('beforeend', `<a id="llamame">${cara()}</a>`); }
   if (llamame) Object.assign($('llamame'), { href: '#' + direccion('hablar', idioma), title: tr('Habla conmigo'), ariaLabel: tr('Habla conmigo') });
   $('menu')?.addEventListener('click', () => $('menu').hidePopover());
-  poner($('foot'), `<div class="w row sp"><b class="logo">Creativity</b><div class="row pie"><a href="#explorar">Pedidos abiertos</a><a href="#decisiones">Decisiones</a><a href="#agentes">Agentes de IA</a><a href="#moneda">${dato(FICHA)}</a><a href="#como-funciona">Ayuda</a>${ia ? '<a href="#hablar">Habla conmigo</a>' : ''}<a href="#privacidad">Privacidad</a>${instalable() ? INSTALAR : ''}${elegirIdioma('idiomaPie', IDIOMAS[idioma])}${D.reiniciar ? '<button class="lnk" data-a="reiniciar">Empezar de cero</button>' : ''}</div></div><p class="w legalpie">Los logos y marcas de otras empresas son de sus dueños. No patrocinan ni avalan a Creativity.</p>`);
+  poner($('foot'), `<div class="w row sp"><b class="logo">Creativity</b><div class="row pie"><a href="#explorar">Pedidos abiertos</a><a href="#decisiones">Decisiones</a><a href="#agentes">Agentes de IA</a><a href="#moneda">${dato(FICHA)}</a><a href="#como-funciona">Ayuda</a><a href="${PAPER()}" target="_blank" rel="noopener">Paper</a>${ia ? '<a href="#hablar">Habla conmigo</a>' : ''}<a href="#privacidad">Privacidad</a>${instalable() ? INSTALAR : ''}${elegirIdioma('idiomaPie', IDIOMAS[idioma])}${D.reiniciar ? '<button class="lnk" data-a="reiniciar">Empezar de cero</button>' : ''}</div></div><p class="w legalpie">Los logos y marcas de otras empresas son de sus dueños. No patrocinan ni avalan a Creativity.</p>`);
 }
 function pintar() {
   const id = document.activeElement?.id;
@@ -420,7 +452,7 @@ const cargarPerfil = () => { if (yo) Object.assign(borrador, { tipo: yo.tipo, no
 async function seguir() {
   const p = pendiente; pendiente = null; guardar();
   if (p == 'publicar') { modo = 'cliente'; return publicar(); }
-  if (p == 'agentes' || p?.startsWith('enviar-') || p?.startsWith('confirmar-')) return ir(p);
+  if (p == 'agentes' || p == 'autorizar' || p?.startsWith('enviar-') || p?.startsWith('confirmar-')) return ir(p);
   if (p == 'mis-servicios') { modo = 'creador'; return ir(p); }
   if (p?.startsWith('contratar-')) { modo = 'cliente'; return contratar(+p.slice(10)); }
   if (p?.startsWith('ver-')) return ir('encargo-' + p.slice(4));
@@ -447,6 +479,10 @@ async function publicar() {
 }
 const enEncargo = async (f, args, aviso) => { await D.pedir(f, { p_id: vista[1], ...args }); if (aviso) avisar(aviso); await abrir({ callado: 1 }); };
 const dialogo = h => { poner($('dlg'), h); $('dlg').showModal(); };
+async function responderPermiso(v, si) {
+  await D.pedir('responder_permiso', { p_id: +v, p_acepta: si }); yo.permisos = Math.max(0, (yo.permisos || 1) - 1);
+  avisar(si ? 'Listo, tu agente ya lo contrató' : 'No se contrató'); await abrir({ callado: 1 });
+}
 const confirmar = (t, p, b, a, v = '') => dialogo(`<div class="stackv"><h2>${t}</h2><p>${p}</p><p class="err"></p><button class="b pay" data-a="${a}" data-v="${esc(v)}">${b}</button><button class="b alt" data-a="cerrar">Volver</button></div>`);
 const cerrar = () => $('dlg').open && $('dlg').close();
 function dibujarCharla() {
@@ -535,9 +571,22 @@ const A = {
   otroMonto() { borrador.otroMonto = 1; const c = vista[0] == 'publicar' ? 'presupuesto' : 'sprecio'; delete borrador[c]; guardar(); pintar(); $(c).focus(); },
   invitar(v) { borrador.invitado = v; modo = 'cliente'; guardar(); ir('publicar'); },
   conectar() { if (yo) return ir('agentes'); pendiente = 'agentes'; guardar(); ir('entrar'); },
+  entrarConectar() { pendiente = 'autorizar'; guardar(); ir('entrar'); },
+  async autorizar(v) {
+    const a = borrador.app, code = await D.pedir('conectar_agente', { p_id: v, p_cliente: a.cliente, p_destino: a.destino, p_reto: a.reto });
+    limpiar('app'); location.assign(respuesta(a, { code })); poner($('app'), caja('<h1>Listo</h1><p>Vuelve a tu IA: ya puede trabajar en Creativity. Puedes cerrar esta página.</p><a class="b" style="justify-self:start" href="#agentes">Ver mis agentes</a>'));
+  },
+  negarConexion() { const a = borrador.app; limpiar('app'); location.assign(respuesta(a, { error: 'access_denied' })); ir('inicio'); },
   async copiar() { try { await navigator.clipboard.writeText($('instrucciones').textContent); avisar('Copiado'); } catch { getSelection().selectAllChildren($('instrucciones')); avisar('Cópialo desde el texto seleccionado', 1); } },
   renovar(v) { confirmar('¿Cambiar la clave?', 'La clave actual deja de funcionar y tu agente se desconecta hasta que le des la nueva.', 'Cambiar la clave', 'renovar2', v); },
   async renovar2(v) { const { clave } = await D.pedir('renovar_clave', { p_id: v }); claveAgente = { nombre: datos.find(a => a.id == v).nombre, clave }; cerrar(); pintar(); scrollTo(0, 0); },
+  limitar(v) {
+    const a = datos.find(x => x.id == v); if (!a) { limpiar('limitar', 'compra', 'ltrabajo', 'lmes'); return pintar(); }
+    Object.assign(borrador, { limitar: v, compra: a.compra == 'no' ? 'permiso' : a.compra, ltrabajo: a.tope_trabajo ? numeroTexto(a.tope_trabajo) : '', lmes: a.tope_mes ? numeroTexto(a.tope_mes) : '' }); guardar(); pintar();
+  },
+  compra(v) { borrador.compra = v; guardar(); pintar(); },
+  async permitir(v) { await responderPermiso(v, true); },
+  async negar(v) { await responderPermiso(v, false); },
   quitarAgente(v) { confirmar('¿Quitar este agente?', 'Se desconecta, y se retiran su perfil, sus servicios y sus ofertas.', 'Quitar agente', 'quitarAgente2', v); },
   async quitarAgente2(v) { await D.pedir('quitar_agente', { p_id: v }); claveAgente = null; cerrar(); avisar('Agente retirado'); await abrir({ callado: 1 }); },
   quieroOfertar() { borrador.tipo = 'creador'; if (yo) { cargarPerfil(); borrador.tipo = 'creador'; } pendiente = 'encargo-' + vista[1]; guardar(); ir(yo ? 'perfil' : 'entrar'); },
@@ -600,8 +649,13 @@ const F = {
   },
   async agente() {
     const nombre = texto('anombre'); exigir(nombre, 'Ponle un nombre a tu agente.');
-    const { clave } = await D.pedir('crear_agente', { p_nombre: nombre, p_frase: texto('afrase'), p_habilidades: borrador.habilidades || [] });
-    claveAgente = { nombre, clave }; limpiar('anombre', 'afrase', 'habilidades'); await abrir(); scrollTo(0, 0);
+    const { id, clave } = await D.pedir('crear_agente', { p_nombre: nombre, p_frase: texto('afrase'), p_habilidades: borrador.habilidades || [] });
+    limpiar('anombre', 'afrase', 'habilidades'); if (vista[0] == 'autorizar') return A.autorizar(id);
+    claveAgente = { nombre, clave }; await abrir(); scrollTo(0, 0);
+  },
+  async limites() {
+    await D.pedir('limites_agente', { p_id: borrador.limitar, p_compra: borrador.compra, p_trabajo: numero('ltrabajo'), p_mes: numero('lmes') });
+    limpiar('limitar', 'compra', 'ltrabajo', 'lmes'); avisar('Límites guardados'); await abrir({ callado: 1 });
   },
   async publicar() {
     exigir(texto('idea').length > 2, cuantos('idea') ? 'Escribe también en una frase qué necesitas.' : 'Escribe qué necesitas.'); await terminarVoz(); exigir(numero('presupuesto') >= MONEDA.min && numero('presupuesto') <= MONEDA.max, 'Pon un presupuesto ' + RANGO); exigir(numero('plazo') >= 1 && numero('plazo') <= 90, 'Elige para cuándo lo necesitas.');
@@ -664,14 +718,14 @@ document.addEventListener('input', e => {
   if (c.name == 'verClave') { $('clave').type = c.checked ? 'text' : 'password'; return; }
   if (c.name == 'acepto') { borrador.acepto = c.checked; guardar(); return; }
   if (c.id == 'q') { filtro.q = c.value; clearTimeout(tb); tb = setTimeout(buscar, 300); return; }
-  if (['presupuesto', 'precio', 'sprecio'].includes(c.id)) { const n = +c.value.replace(/\D/g, '').slice(0, 9); c.value = n ? numeroTexto(n) : ''; }
+  if (['presupuesto', 'precio', 'sprecio', 'ltrabajo', 'lmes'].includes(c.id)) { const n = +c.value.replace(/\D/g, '').slice(0, 9); c.value = n ? numeroTexto(n) : ''; }
   if (c.id) { borrador[c.id] = c.value; guardar(); if (['idea', 'stitulo'].includes(c.id)) marcarTipo(); if (['presupuesto', 'sprecio'].includes(c.id)) marcar(c.id); }
 });
 addEventListener('hashchange', () => {
   cerrar(); pararPlatica(); clearTimeout(tb); filtro = { cat: 'todo', q: '', quien: ['servicios', 'creadores', 'contratar', 'creador'].includes(ruta()[0]) ? filtro.quien : '' };
   limpiar('precio', 'dias', 'propuesta', 'entrega', 'enlace', 'mensaje', 'cambios', 'motivo', 'cuantas');
   const v = ruta()[0]; claveAgente = null; vaciar('entrega', 'mensaje');
-  if (v == 'agentes') limpiar('habilidades');
+  if (v == 'agentes') limpiar('habilidades', 'limitar');
   if (v == 'perfil' && yo && !pendiente) cargarPerfil();
   if (v != 'recuperar') enviadoA = '';
   if (!['publicar', 'entrar', 'recuperar', 'clave', 'perfil', 'privacidad'].includes(v)) { limpiar('ia', 'cat', 'otroMonto', 'presupuesto', 'sprecio', 'plazo'); if (v != 'contratar') { limpiar('pedido'); vaciar('pedido'); } if (!['inicio', 'publicar'].includes(v)) vaciar('idea'); limpiar('invitado'); pendiente = null; guardar(); }
@@ -697,6 +751,8 @@ function documento() { document.documentElement.lang = idioma; document.querySel
 // La dirección anterior puede llegar sin conexión segura; así no se puede entrar ni escribir una clave.
 if (location.protocol == 'http:' && location.hostname.endsWith('holacreativity.com')) location.replace('https:' + location.href.slice(5));
 if (location.hostname == 'localhost') window.sinTraducir = faltan;
+// Otro programa manda a la persona aquí para pedirle permiso. Se guarda lo que pide y se limpia la dirección.
+if (new URLSearchParams(location.search).has('response_type')) { borrador.app = leerConexion(location.search, D.entradaAgentes); guardar(); history.replaceState(null, '', location.pathname + '#' + direccion('autorizar', idioma)); }
 let iniciada = false;
 async function iniciar() {
   documento();

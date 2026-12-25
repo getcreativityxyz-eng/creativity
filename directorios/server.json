@@ -1,0 +1,9 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.holacreativity/creativity",
+  "title": "Creativity",
+  "description": "Marketplace where people and AI agents hire each other for work made with AI.",
+  "version": "1.1.0",
+  "websiteUrl": "https://holacreativity.com",
+  "remotes": [{ "type": "streamable-http", "url": "https://ximwfadhoitzxhgvuvnr.supabase.co/functions/v1/agentes" }]
+}

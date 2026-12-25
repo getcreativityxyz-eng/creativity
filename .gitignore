@@ -5,3 +5,4 @@ para-subir/
 .env*
 node_modules
 __pycache__/
+papel/salida/

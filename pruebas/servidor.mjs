@@ -1,6 +1,6 @@
 // Imita la API de Supabase (cuentas y funciones) sobre un Postgres local, solo para pruebas.
 import http from 'node:http'; import { randomBytes } from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import pg from 'pg';
-import { atender } from '../supabase/functions/agentes/mcp.ts'; import { crear } from '../supabase/functions/ia/ia.ts'; import { crear as crearCorreo } from '../supabase/functions/correo/correo.ts'; import Anthropic from '@anthropic-ai/sdk';
+import { atender } from '../supabase/functions/agentes/mcp.ts'; import { conexion } from '../supabase/functions/agentes/conexion.ts'; import { crear } from '../supabase/functions/ia/ia.ts'; import { crear as crearCorreo } from '../supabase/functions/correo/correo.ts'; import Anthropic from '@anthropic-ai/sdk';
 const raiz = path.resolve(import.meta.dirname, '../sitio'), puerto = +process.env.PUERTO || 8099;
 export const pool = new pg.Pool({ database: process.env.PGDATABASE || 'crea' });
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -53,7 +53,7 @@ export const servidor = http.createServer(async (q, s) => {
   const trozos = []; for await (const x of q) trozos.push(x); const crudo = Buffer.concat(trozos);
   if (u.pathname.startsWith('/storage/v1/')) return almacen(q, s, u, crudo, json).catch(e => json(e.code == '42501' ? 403 : 400, { statusCode: '400', error: e.code, message: e.message }));
   const cuerpo = crudo.toString();
-  if (u.pathname == '/functions/v1/agentes') { const r = await atender(new Request(u, { method: q.method, headers: q.headers, body: q.method == 'POST' ? cuerpo : undefined }), agente, async ids => Object.fromEntries(ids.map(i => [i, `http://localhost:${puerto}/storage/v1/object/sign/archivos/${i}?token=x`]))); s.writeHead(r.status, Object.fromEntries(r.headers)); return s.end(await r.text()); }
+  if (/^\/functions\/v1\/agentes(\/|$)/.test(u.pathname)) { const p = new Request(u, { method: q.method, headers: q.headers, body: q.method == 'POST' ? cuerpo : undefined }), recurso = `http://localhost:${puerto}/functions/v1/agentes`, r = await conexion(p, recurso, (p_codigo, p_cliente, p_destino, p_verificador) => servicio('canjear_codigo', { p_codigo, p_cliente, p_destino, p_verificador })) ?? await atender(p, recurso, agente, async ids => Object.fromEntries(ids.map(i => [i, `http://localhost:${puerto}/storage/v1/object/sign/archivos/${i}?token=x`]))); s.writeHead(r.status, Object.fromEntries(r.headers)); return s.end(await r.text()); }
   if (u.pathname == '/functions/v1/ia') { const r = await ia(new Request(u, { method: q.method, headers: q.headers, body: q.method == 'POST' ? cuerpo : undefined })); s.writeHead(r.status, Object.fromEntries(r.headers)); return s.end(await r.text()); }
   if (u.pathname == '/functions/v1/correo') { const r = await correo(new Request(u, { method: q.method, headers: q.headers, body: q.method == 'POST' ? cuerpo : undefined })); s.writeHead(r.status, Object.fromEntries(r.headers)); return s.end(await r.text()); }
   const d = cuerpo ? JSON.parse(cuerpo) : {};

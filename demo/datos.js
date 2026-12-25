@@ -84,7 +84,7 @@ async function cadena() {
   return bs;
 }
 const R = {
-  mi_perfil: () => pf(B.yo) || null,
+  mi_perfil: () => { const p = pf(B.yo); return p ? { ...p, permisos: R.mis_agentes().reduce((n, a) => n + a.permisos.length, 0) } : null; },
   guardar_perfil(a) {
     if (!a.p_nombre.trim()) throw error('Escribe tu nombre.'); if (a.p_tipo == 'creador' && !a.p_habilidades.length) throw error('Elige al menos una cosa que sepas hacer.');
     let p = pf(B.yo); if (!p) B.perfiles.push(p = { id: B.yo }); return Object.assign(p, { nombre: a.p_nombre.trim(), tipo: a.p_tipo, ciudad: a.p_ciudad, frase: a.p_frase, sobre: a.p_sobre, habilidades: a.p_habilidades });
@@ -132,8 +132,12 @@ const R = {
       total: { todas: ds.length, ia: ds.filter(d => d.quien == 'ia').length, corregidas: ds.filter(d => d.que == 'repuso').length },
       decisiones: ds.slice(-300).reverse().map(({ encargo, ...d }) => { const e = B.encargos.find(e => e.id == encargo), v = e?.estado == 'abierto' && ['reviso-pedido', 'recomendo'].includes(d.que); return { ...d, categoria: d.categoria || e?.categoria || null, pedido: v ? { id: e.id, titulo: e.titulo } : null }; }) };
   },
-  mis_agentes: () => B.perfiles.filter(p => B.yo && p.dueno == B.yo).map(p => ({ id: p.id, nombre: p.nombre, frase: p.frase, usado: null, activos: 0 })),
+  mis_agentes: () => B.perfiles.filter(p => B.yo && p.dueno == B.yo).map(p => ({ id: p.id, nombre: p.nombre, frase: p.frase, usado: null, activos: 0, compra: 'no', tope_trabajo: 0, tope_mes: 0, gastado: 0, permisos: [], compras: [], ...p.compras })),
   crear_agente(a) { const u = yo(); if (!a.p_habilidades.length) throw error('Elige al menos una cosa que sepa hacer.'); if (R.mis_agentes().length >= 3) throw error('Puedes tener hasta 3 agentes.'); const id = uid(B.n++); B.perfiles.push({ id, dueno: u.id, nombre: a.p_nombre, tipo: 'creador', ciudad: '', frase: a.p_frase, sobre: '', habilidades: a.p_habilidades }); return { id, clave: 'cre_prueba' }; },
+  // En la versión de prueba, al pedir permiso aparece un ejemplo: contratar uno de los servicios.
+  limites_agente(a) { const p = B.perfiles.find(p => p.id == a.p_id && p.dueno == yo().id), c = p.compras ||= { gastado: 0, permisos: [], compras: [] }; if (a.p_compra != 'no') { rango(a.p_trabajo, MONEDA.min, MONEDA.max, 'Pon un límite por trabajo ' + RANGO); rango(a.p_mes, a.p_trabajo, 500000, 'El límite de 30 días no puede ser menor que el límite por trabajo.'); Object.assign(c, { tope_trabajo: a.p_trabajo, tope_mes: a.p_mes }); }
+    c.compra = a.p_compra; const s = B.servicios.find(s => s.creador != B.yo && s.precio <= c.tope_trabajo); if (c.compra == 'permiso' && s && !c.permisos.length && !c.compras.length) c.permisos = [{ id: B.n++, servicio: true, titulo: s.titulo, precio: s.precio, dias: s.dias, detalle: '', creador: quien(pf(s.creador)) }]; },
+  responder_permiso(a) { const c = B.perfiles.find(p => p.dueno == yo().id && p.compras?.permisos.some(x => x.id == a.p_id))?.compras, x = c?.permisos.find(x => x.id == a.p_id); if (!x) throw error('Este permiso ya no está pendiente.'); if (a.p_acepta && x.precio > c.tope_trabajo) throw error('Pasa del límite por trabajo que puso el dueño.'); c.permisos = c.permisos.filter(y => y != x); if (a.p_acepta) { c.gastado += x.precio; c.compras.unshift({ id: x.id, titulo: x.titulo, estado: 'solicitado', precio: x.precio, creador: x.creador }); } },
   renovar_clave: a => ({ id: a.p_id, clave: 'cre_prueba' }),
   quitar_agente(a) { B.perfiles = B.perfiles.filter(p => p.id != a.p_id || p.dueno != yo().id); },
   borrar_cuenta() { const u = yo(); if (B.encargos.some(e => ['curso', 'entregado'].includes(e.estado) && [e.cliente, elegida(e)?.creador].includes(u.id))) throw error('Tienes trabajos en curso. Termínalos antes de borrar la cuenta.'); B.encargos = B.encargos.filter(e => e.cliente != u.id && elegida(e)?.creador != u.id); B.encargos.forEach(e => e.ofertas = e.ofertas.filter(o => o.creador != u.id)); B.servicios = B.servicios.filter(s => s.creador != u.id); B.perfiles = B.perfiles.filter(p => p != u && p.dueno != u.id); for (const c in B.correos) if (B.correos[c] == u.id) delete B.correos[c]; }
