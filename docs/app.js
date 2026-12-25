@@ -5,7 +5,7 @@ import { CONFIG } from './config.js';
 import { MONEDA, RANGO, numeroTexto, precio as precioTexto } from './moneda.js';
 import { direccion, enEspanol } from './rutas.js';
 import { idioma, IDIOMAS, cambiarIdioma, faltan, limpio, marcar as dato, tr, poner } from './idioma.js';
-import { FICHA, VARIAS, cifra, fichas } from './ficha.js';
+import { FICHA, SIMBOLO, VARIAS, cifra, fichas } from './ficha.js';
 import { ejemplos, entrar as animar, celebrar, tejer } from './vida.js';
 import { panel, elegirBloque, mostrarResultado, colocar } from './decisiones.js';
 import { descargar, comprobar } from './cadena.js';
@@ -23,6 +23,7 @@ const PAGINA = 24;
 
 // ---------- estado ----------
 let yo = null;            // perfil de quien entró
+let saldo = null;         // novas de quien entró; null si no se pudo leer
 let hayCuenta = false;    // entró, aunque todavía no tenga perfil
 let modo = 'cliente';
 let vista = ['inicio'], datos = null, turno = 0;
@@ -260,7 +261,7 @@ const V = {
   moneda: {
     async carga() { const [d, m] = await Promise.all([D.pedir('ficha_estado'), yo ? D.pedir('mi_ficha') : null]); return { ...d, m }; },
     pinta(d) {
-      const mia = d.m ? `<div class="venta"><p>Tienes</p><p class="xl">${fichas(d.m.saldo)}</p>${d.m.google ? '' : `<p>Para ganar ${dato(VARIAS)}, entra con Google usando el mismo correo de tu cuenta.</p>`}${d.m.google ? '<button class="b" data-a="copiarEnlace">Copiar mi enlace para recibir</button><p>Para enviar, abre el perfil de la persona o pídele su enlace.</p>' : ''}</div>` : '';
+      const mia = d.m ? `<div class="venta"><p>Tienes</p><p class="xl conlogo">${SIMBOLO}${fichas(d.m.saldo)}</p>${d.m.google ? '' : `<p>Para ganar ${dato(VARIAS)}, entra con Google usando el mismo correo de tu cuenta.</p>`}${d.m.google ? '<button class="b" data-a="copiarEnlace">Copiar mi enlace para recibir</button><p>Para enviar, abre el perfil de la persona o pídele su enlace.</p>' : ''}</div>` : '';
       const envios = d.m?.envios.length ? `<h2>Enviadas y recibidas</h2><ul class="envios">${d.m.envios.map(e => `<li class="row sp"><span class="g"><b>${e.enviado ? `Para ${esc(e.nombre)}` : `De ${esc(e.nombre)}`}</b><small>${hace(e.creado)}</small></span><b>${(e.enviado ? '−' : '+') + cifra(e.cantidad)}</b></li>`).join('')}</ul>` : '';
       const pasos = [['Se gana trabajando', `Cada trabajo aprobado crea ${fichas(d.premio)}: ${cifra(d.premio * .8)} para quien lo hizo y ${cifra(d.premio * .2)} para quien lo pidió.`], ['Cada vez hay menos', `Cada ${cifra(1000)} trabajos, el premio baja a la mitad. Nunca habrá más de ${cifra(d.tope)}.`], ['Se puede regalar', `Envía hasta ${cifra(100)} al día a otra persona de Creativity. No se compra ni se vende.`]];
       const preguntas = [[`¿Cuánto vale una ${dato(FICHA.toLowerCase())}?`, 'Nada en dinero, y no prometemos que valga algo después. En tu perfil solo sale lo que ganaste trabajando, no lo que te regalan.'], ['¿Puedo deshacer un envío?', 'No. Revisa bien a quién le envías. Si alguien te ofrece venderlas o te presiona para que las envíes, repórtalo.'], ['¿Por qué un trabajo no dio premio?', 'Para que nadie haga trampa con trabajos falsos. Las dos personas deben haber entrado con Google, las mismas dos ganan juntas una vez cada 30 días y cada persona gana hasta 5 veces al día y 10 en 30 días. Si algo parece raro, lo revisa una persona.'], ['¿Es una criptomoneda?', 'No. Usa ideas de Bitcoin, como el límite y los premios que bajan a la mitad, pero la lleva Creativity y no está en una blockchain.']];
@@ -375,6 +376,14 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); const bs = [...m.children]; bs[(bs.indexOf(e.target) + paso + bs.length) % bs.length].focus();
 });
 addEventListener('scroll', () => { if (Math.abs(scrollY - abiertoEn) > 30) document.querySelector('.idiomas:popover-open')?.hidePopover(); }, { passive: true });
+// Las novas de quien entró, en el menú de arriba (en el celular, en el de la cuenta). Al actualizarlas solo cambia el número, para no cerrar un menú abierto.
+const enSaldo = () => `<b class="saldo">${cifra(Math.floor(saldo * 100) / 100)}</b>`;
+const leerSaldo = () => D.pedir('mi_ficha').then(m => m?.saldo ?? null, () => null);
+async function verSaldo() {
+  if (!yo || saldo == null) return;
+  const de = yo.id, n = await leerSaldo(); if (n == null || yo?.id != de) return;
+  saldo = n; for (const e of document.querySelectorAll('.saldo')) e.outerHTML = limpio(enSaldo());
+}
 function marco() {
   const v = vista[0], menu = !yo ? [['inicio', 'Inicio', 'home'], ['servicios', 'Contratar', 'find'], ['publicar', 'Pedir algo', 'mas'], ['como-funciona', 'Ayuda', 'help'], ['colaborar', 'Colaborar', 'user']]
     : modo == 'cliente' ? [['inicio', 'Inicio', 'home'], ['servicios', 'Contratar', 'find'], ['publicar', 'Pedir algo', 'mas'], ['encargos', 'Pedidos', 'list'], ['perfil', 'Perfil', 'face']]
@@ -383,7 +392,7 @@ function marco() {
   const activo = ['creador', 'creadores', 'contratar'].includes(v) ? 'servicios' : v == 'encargo' ? (datos?.rol ? 'encargos' : 'inicio') : v == 'explorar' ? (yo && modo == 'creador' ? 'explorar' : 'inicio') : v == 'publicado' ? (modo == 'creador' ? 'mis-servicios' : 'encargos') : v;
   poner($('nav'), menu.map(([h, t, i]) => `<a href="#${h}" ${i == 'mas' ? `class="mas ${h == 'publicar' ? 'solo-cel' : ''}"` : h == 'explorar' ? 'class="solo-ancho"' : ''} ${h == activo ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg>${t}</a>`).join(''));
   const enModo = v == 'perfil' && yo?.tipo == 'cliente' && borrador.tipo == 'creador' ? 'creador' : modo;   // haciéndose colaborador
-  poner($('acc'), `<div class="hl">${elegirIdioma('idioma', idioma.toUpperCase(), yo ? 'solo-ancho' : '')}` + (yo ? `<div class="seg" role="group" aria-label="Usar como">${[['cliente', 'Pedir'], ['creador', 'Vender']].map(([r, t]) => `<button data-a="modo" data-v="${r}" aria-pressed="${r == enModo}">${t}</button>`).join('')}</div>` : hayCuenta ? '' : '<a class="b" href="#entrar">Entrar</a>') + (yo ? `<button class="yo" popovertarget="menu" aria-label="Mi cuenta">${av(yo)}</button><div id="menu" popover><b>${esc(yo.nombre)}</b><a href="#perfil">Mi perfil</a><a href="#encargos">${modo == 'creador' ? 'Mis trabajos' : 'Mis pedidos'}</a>${yo.tipo == 'creador' ? '<a href="#mis-servicios">Mis servicios</a>' : '<button class="colab" data-a="vender">Hazte colaborador</button>'}<a href="#agentes">Mis agentes</a><a href="#moneda">Mis ${dato(VARIAS)}</a><a href="#decisiones">Decisiones</a>${instalable() ? INSTALAR : ''}<button data-a="salir">Cerrar sesión</button></div>` : '') + '</div>');
+  poner($('acc'), `<div class="hl">${elegirIdioma('idioma', idioma.toUpperCase(), yo ? 'solo-ancho' : '')}` + (yo ? `<div class="seg" role="group" aria-label="Usar como">${[['cliente', 'Pedir'], ['creador', 'Vender']].map(([r, t]) => `<button data-a="modo" data-v="${r}" aria-pressed="${r == enModo}">${t}</button>`).join('')}</div>${saldo == null ? '' : `<a class="novas" href="#moneda" title="Mis ${dato(VARIAS)}"><span class="sr">Mis ${dato(VARIAS)}</span>${SIMBOLO}${enSaldo()}</a>`}` : hayCuenta ? '' : '<a class="b" href="#entrar">Entrar</a>') + (yo ? `<button class="yo" popovertarget="menu" aria-label="Mi cuenta">${av(yo)}</button><div id="menu" popover><b>${esc(yo.nombre)}</b><a href="#perfil">Mi perfil</a><a href="#encargos">${modo == 'creador' ? 'Mis trabajos' : 'Mis pedidos'}</a>${yo.tipo == 'creador' ? '<a href="#mis-servicios">Mis servicios</a>' : '<button class="colab" data-a="vender">Hazte colaborador</button>'}<a href="#agentes">Mis agentes</a><a href="#moneda">Mis ${dato(VARIAS)}${saldo == null ? '' : `<span class="cuanto">${SIMBOLO}${enSaldo()}</span>`}</a><a href="#decisiones">Decisiones</a>${instalable() ? INSTALAR : ''}<button data-a="salir">Cerrar sesión</button></div>` : '') + '</div>');
   // Se quita donde se llena un formulario, para no tapar los botones.
   const llamame = ia && !['hablar', 'entrar', 'perfil', 'publicar', 'encargo', 'contratar', 'enviar'].includes(v); if (!!$('llamame') != llamame) { $('llamame')?.remove(); if (llamame) document.body.insertAdjacentHTML('beforeend', `<a id="llamame">${cara()}</a>`); }
   if (llamame) Object.assign($('llamame'), { href: '#' + direccion('hablar', idioma), title: tr('Habla conmigo'), ariaLabel: tr('Habla conmigo') });
@@ -412,7 +421,7 @@ async function abrir({ callado } = {}) {
     if (t != turno) return;
     const nuevos = r[0] == 'encargo' && d ? await D.enlaces(idsDe(d)).catch(() => false) : false;
     if (t != turno || callado && !nuevos && JSON.stringify(d) == JSON.stringify(datos)) return;
-    vista = r; datos = d; pintar(); if (!callado) animar($('app')); traducir();
+    vista = r; datos = d; pintar(); if (!callado) animar($('app')); traducir(); verSaldo();
     if (correos && yo && r[0] == 'encargo' && (d?.rol || d?.invitado)) D.pedir('marcar_visto', { p_id: r[1] }).catch(() => {});   // lo que ya vio no se le avisa
   } catch (e) {
     if (t != turno || callado) return;
@@ -452,7 +461,7 @@ const exigir = (ok, m) => { if (!ok) throw Object.assign(new Error(m), { visible
 
 async function cargarCuenta() {
   const [s, i, c] = await Promise.all([D.sesion(), D.iaActiva(), D.correoActivo()]); hayCuenta = !!s; ia = i; correos = c; verBuzon();
-  yo = hayCuenta ? await D.pedir('mi_perfil') : null;
+  [yo, saldo] = hayCuenta ? await Promise.all([D.pedir('mi_perfil'), leerSaldo()]) : [null, null];
   // Al llegar a la portada siempre se empieza por pedir; en otra página se conserva lo que se estaba usando.
   if (yo?.tipo != 'creador' || ruta()[0] == 'inicio') modo = 'cliente';
 }
