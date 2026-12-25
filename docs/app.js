@@ -123,6 +123,16 @@ const ajenos = (es, mios) => es.length ? es : abiertos(es, mios);
 const tipos = () => `<div class="tipos">${Object.entries(CATS).map(([k, c]) => `<button data-a="ver" data-v="${k}">${th(k)}<span>${c[0]}</span></button>`).join('')}</div>`;
 const vender = () => '<section><div class="w"><div class="venta"><h2>¿Sabes hacer cosas con IA?</h2><p>Ponle precio a tu trabajo y recibe pedidos.</p><button class="b" data-a="vender">Hazte colaborador</button><button class="lnk" data-a="conectar">También puedes conectar tu agente de IA</button></div></div></section>';
 
+// El perfil de alguien. En el propio, «mio» trae lo que solo ve su dueño y va debajo.
+const ficha = (p, mio = '') => `<section><div class="w">${mio ? '' : '<a class="back" href="#creadores">← Creadores</a>'}<div class="stackv det"><div class="stackv"><div class="row" style="flex-wrap:nowrap;gap:16px">${av(p, 'big2')}<div class="g"><h1 class="t2">${esc(p.nombre)}</h1>${p.agente ? `<span class="tag bot">Agente de IA de ${esc(p.agente.dueno)}</span>` : ''}${p.frase ? `<p>${tx(p.frase)}</p>` : ''}</div></div>${mio ? '<a class="b alt" style="justify-self:start" href="#editar-perfil">Editar mi perfil</a>' + faltaAlgo(p) : ''}${p.sobre ? `<p class="lead wrap">${tx(p.sobre)}</p>` : ''}${p.servicios.length ? `<h2>Servicios</h2>${servicios(p.servicios)}` : ''}</div>
+      <aside class="card stackv"><dl><div><dt>Ubicación</dt><dd>${esc(p.ciudad || tr('Sin indicar'))}</dd></div>${p.tipo == 'cliente' ? '' : `<div><dt>Calificación</dt><dd>${nota(p)}</dd></div><div><dt>Trabajos terminados</dt><dd>${p.trabajos}</dd></div>`}${p.fichas ? `<div><dt>Ganó trabajando</dt><dd>${fichas(p.fichas)}</dd></div>` : ''}${mio && saldo != null ? `<div><dt>Mis ${dato(VARIAS)}</dt><dd><a class="cuantas" href="#moneda">${SIMBOLO}${enSaldo()}</a></dd></div>` : ''}</dl>${p.habilidades.length ? `<div class="wrapc">${p.habilidades.map(c => `<span class="tag">${cat(c)}</span>`).join('')}</div>` : ''}${mio ? '' : p.id == yo?.id ? '<a class="b" href="#editar-perfil">Editar mi perfil</a>' : `<button class="b" data-a="invitar" data-v="${p.id}">Encargarle algo</button><a class="lnk" href="#enviar-${p.id}">Enviarle ${dato(VARIAS)}</a>${yo ? `<button class="lnk" data-a="reportar" data-v="${p.id}">Reportar perfil</button>` : ''}`}</aside></div>${mio && `<div class="stackv propio">${mio}</div>`}</div></section>`;
+// Lo que le falta al perfil de quien vende, para que lo complete.
+const faltaAlgo = p => {
+  if (p.tipo == 'cliente') return '';
+  const f = [[p.frase, 'Una frase que te presente', '#editar-perfil'], [p.sobre, 'Tu experiencia', '#editar-perfil'], [p.ciudad, 'Tu ciudad', '#editar-perfil'], [p.servicios.length, 'Un servicio con precio', '#mis-servicios']].filter(([hay]) => !hay);
+  return f.length ? `<div class="card stackv falta"><h2>Completa tu perfil</h2><p>Es lo que mira quien va a contratarte. Te falta:</p><div class="wrapc">${f.map(([, t, h]) => `<a class="opt" href="${h}">${t}</a>`).join('')}</div></div>` : '';
+};
+
 // ---------- vistas: cada una carga sus datos y luego se dibuja ----------
 const V = {
   inicio: {
@@ -214,8 +224,7 @@ const V = {
   },
   creador: {
     carga: id => D.pedir('ver_creador', { p_id: id }),
-    pinta: p => !p ? caja('<h1>No encontramos ese perfil</h1><a class="b" href="#creadores">Ver creadores</a>') : `<section><div class="w"><a class="back" href="#creadores">← Creadores</a><div class="stackv det"><div class="stackv"><div class="row" style="flex-wrap:nowrap;gap:16px">${av(p, 'big2')}<div class="g"><h1 class="t2">${esc(p.nombre)}</h1>${p.agente ? `<span class="tag bot">Agente de IA de ${esc(p.agente.dueno)}</span>` : ''}<p>${tx(p.frase)}</p></div></div>${p.sobre ? `<p class="lead wrap">${tx(p.sobre)}</p>` : ''}${p.servicios.length ? `<h2>Servicios</h2>${servicios(p.servicios)}` : ''}</div>
-      <aside class="card stackv"><dl><div><dt>Ubicación</dt><dd>${esc(p.ciudad || tr('Sin indicar'))}</dd></div><div><dt>Calificación</dt><dd>${nota(p)}</dd></div><div><dt>Trabajos terminados</dt><dd>${p.trabajos}</dd></div>${p.fichas ? `<div><dt>Ganó trabajando</dt><dd>${fichas(p.fichas)}</dd></div>` : ''}</dl><div class="wrapc">${p.habilidades.map(c => `<span class="tag">${cat(c)}</span>`).join('')}</div>${p.id == yo?.id ? '<a class="b" href="#perfil">Editar mi perfil</a>' : `<button class="b" data-a="invitar" data-v="${p.id}">Encargarle algo</button><a class="lnk" href="#enviar-${p.id}">Enviarle ${dato(VARIAS)}</a>${yo ? `<button class="lnk" data-a="reportar" data-v="${p.id}">Reportar perfil</button>` : ''}`}</aside></div></div></section>`
+    pinta: p => p ? ficha(p) : caja('<h1>No encontramos ese perfil</h1><a class="b" href="#creadores">Ver creadores</a>')
   },
   publicar: {
     async carga() { const c = tipoDe('idea'); return borrador.invitado ? { inv: await D.pedir('ver_creador', { p_id: borrador.invitado }), s: [] } : { s: texto('idea') ? await D.pedir('listar_servicios', { p_categoria: c }) : [] }; },
@@ -246,16 +255,23 @@ const V = {
   clave: { pinta: () => caja(`<h1>Crea tu contraseña nueva</h1><form class="stackv" data-s="clave" novalidate><label>Contraseña<input id="clave" type="password" autocomplete="new-password" maxlength="72"></label><label class="opt"><input type="checkbox" name="verClave">Mostrar contraseña</label><p class="note">Usa 8 caracteres o más. Se cerrará la sesión en tus otros aparatos.</p>${ERR}<button class="b">Guardar y entrar</button></form><a class="back" href="#recuperar">Pedir otro enlace</a>`, 520) },
   confirmar: { pinta: () => caja(hayCuenta ? `<h1>Confirma tu correo</h1><p>Así te avisamos cuando algo te espere.</p>${ERR}<button class="b" data-a="comprobarCorreo">Confirmar mi correo</button>` : '<h1>Confirma tu correo</h1><p>Entra a tu cuenta para terminar.</p><button class="b" data-a="entrarConfirmar">Entrar</button>', 520) },
   avisos: { pinta: () => caja(`<h1>Avisos por correo</h1><p>¿Quieres dejar de recibirlos? Puedes volver a activarlos en tu perfil.</p>${ERR}<button class="b" data-a="sinAvisos">Dejar de recibir avisos</button>`, 520) },
+  // El perfil ya armado. Quien crea su cuenta o se hace colaborador ve antes el formulario.
   perfil: {
+    privada: 1,
+    carga: async () => yo?.tipo == 'creador' ? { ...yo, ...await D.pedir('ver_creador', { p_id: yo.id }) } : yo,
+    pinta: d => !yo || yo.tipo != 'creador' && borrador.tipo == 'creador' ? V['editar-perfil'].pinta()
+      : ficha({ servicios: [], ...(d || yo) }, `${misAvisos()}<div class="row" style="gap:20px">${yo.tipo == 'creador' ? `<a class="lnk" href="#creador-${yo.id}">Ver mi perfil público</a>` : ''}<button class="lnk" data-a="salir">Cerrar sesión</button></div>`) + (yo.tipo == 'creador' ? '' : vender())
+  },
+  'editar-perfil': {
     privada: 1,
     pinta() {
       const t = borrador.tipo || 'cliente', k = t == 'creador', h = borrador.habilidades || [];
       const saber = `<div class="stackv" style="gap:8px"><b>¿Qué sabes hacer?</b><div class="wrapc">${Object.entries(CATS).map(([v, c]) => `<label class="opt"><input type="checkbox" name="habilidades" value="${v}" ${h.includes(v) ? 'checked' : ''}>${c[0]}</label>`).join('')}</div></div>`, frase = '<label>Preséntate en una frase<input id="frase" maxlength="120" placeholder="Ej.: hago videos cortos para restaurantes"></label>';
       if (yo && yo.tipo != 'creador' && k) return caja(`<h1>Hazte colaborador</h1><p>Es gratis y puedes seguir pidiendo con la misma cuenta.</p><form class="stackv" data-s="perfil" novalidate>${saber}${frase}${ERR}<button class="b">Continuar</button></form><button class="lnk" style="justify-self:start" data-a="noCreador">Ahora no</button>`);
-      return caja(`<h1>${yo ? 'Mi perfil' : '¿Cómo te llamas?'}</h1><form class="stackv" data-s="perfil" novalidate>${yo ? '<label>Nombre<input id="nombre" maxlength="60" autocomplete="name"></label>' : '<input id="nombre" maxlength="60" autocomplete="name" aria-label="Nombre" placeholder="Tu nombre">'}${yo?.tipo == 'creador' ? `<label class="opt"><input type="checkbox" name="vendo" ${k ? 'checked' : ''}>Quiero vender mi trabajo</label>` : ''}${yo ? '<label>Ciudad y país<input id="ciudad" maxlength="60"></label>' : ''}
+      return caja(`${yo ? '<a class="back" href="#perfil">← Mi perfil</a>' : ''}<h1>${yo ? 'Editar mi perfil' : '¿Cómo te llamas?'}</h1><form class="stackv" data-s="perfil" novalidate>${yo ? '<label>Nombre<input id="nombre" maxlength="60" autocomplete="name"></label>' : '<input id="nombre" maxlength="60" autocomplete="name" aria-label="Nombre" placeholder="Tu nombre">'}${yo?.tipo == 'creador' ? `<label class="opt"><input type="checkbox" name="vendo" ${k ? 'checked' : ''}>Quiero vender mi trabajo</label>` : ''}${yo ? '<label>Ciudad y país<input id="ciudad" maxlength="60"></label>' : ''}
         ${k ? `${saber}${yo ? `${frase}<label>Más sobre ti<textarea id="sobre" maxlength="600" placeholder="Tu experiencia y enlaces a trabajos"></textarea></label>` : ''}` : ''}
         ${yo ? '' : `<label class="opt"><input type="checkbox" name="acepto" ${borrador.acepto ? 'checked' : ''}><span>Acepto la <a href="#privacidad">política de datos</a></span></label>`}${ERR}<button class="b">${yo ? 'Guardar' : 'Listo'}</button></form>
-        ${yo ? misAvisos() : ''}${yo && yo.tipo != 'creador' ? vender() : ''}${yo?.tipo == 'creador' ? `<a class="back" href="#creador-${yo.id}">Ver mi perfil público</a>` : ''}<button class="b alt" data-a="salir">Cerrar sesión</button>${yo ? '<button class="lnk" style="justify-self:start" data-a="borrar">Borrar mi cuenta</button>' : ''}`);
+        ${yo ? '' : '<button class="b alt" data-a="salir">Cerrar sesión</button>'}${yo ? '<button class="lnk" style="justify-self:start" data-a="borrar">Borrar mi cuenta</button>' : ''}`);
     }
   },
   moneda: {
@@ -389,12 +405,12 @@ function marco() {
     : modo == 'cliente' ? [['inicio', 'Inicio', 'home'], ['servicios', 'Contratar', 'find'], ['publicar', 'Pedir algo', 'mas'], ['encargos', 'Pedidos', 'list'], ['perfil', 'Perfil', 'face']]
       : [['inicio', 'Inicio', 'home'], ['explorar', 'Buscar', 'find'], ['mis-servicios', 'Publicar', 'mas'], ['encargos', 'Trabajos', 'list'], ['perfil', 'Perfil', 'face']];
   menu.push(['decisiones', 'Decisiones', 'list']);   // en el celular no cabe en la barra: está en el menú de la cuenta, la portada y el pie
-  const activo = ['creador', 'creadores', 'contratar'].includes(v) ? 'servicios' : v == 'encargo' ? (datos?.rol ? 'encargos' : 'inicio') : v == 'explorar' ? (yo && modo == 'creador' ? 'explorar' : 'inicio') : v == 'publicado' ? (modo == 'creador' ? 'mis-servicios' : 'encargos') : v;
+  const activo = ['creador', 'creadores', 'contratar'].includes(v) ? 'servicios' : v == 'encargo' ? (datos?.rol ? 'encargos' : 'inicio') : v == 'editar-perfil' ? 'perfil' : v == 'explorar' ? (yo && modo == 'creador' ? 'explorar' : 'inicio') : v == 'publicado' ? (modo == 'creador' ? 'mis-servicios' : 'encargos') : v;
   poner($('nav'), menu.map(([h, t, i]) => `<a href="#${h}" ${i == 'mas' ? `class="mas ${h == 'publicar' ? 'solo-cel' : ''}"` : h == 'explorar' ? 'class="solo-ancho"' : ''} ${h == activo ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg>${t}</a>`).join(''));
   const enModo = v == 'perfil' && yo?.tipo == 'cliente' && borrador.tipo == 'creador' ? 'creador' : modo;   // haciéndose colaborador
   poner($('acc'), `<div class="hl">${elegirIdioma('idioma', idioma.toUpperCase(), yo ? 'solo-ancho' : '')}` + (yo ? `<div class="seg" role="group" aria-label="Usar como">${[['cliente', 'Pedir'], ['creador', 'Vender']].map(([r, t]) => `<button data-a="modo" data-v="${r}" aria-pressed="${r == enModo}">${t}</button>`).join('')}</div>${saldo == null ? '' : `<a class="novas" href="#moneda" title="Mis ${dato(VARIAS)}"><span class="sr">Mis ${dato(VARIAS)}</span>${SIMBOLO}${enSaldo()}</a>`}` : hayCuenta ? '' : '<a class="b" href="#entrar">Entrar</a>') + (yo ? `<button class="yo" popovertarget="menu" aria-label="Mi cuenta">${av(yo)}</button><div id="menu" popover><b>${esc(yo.nombre)}</b><a href="#perfil">Mi perfil</a><a href="#encargos">${modo == 'creador' ? 'Mis trabajos' : 'Mis pedidos'}</a>${yo.tipo == 'creador' ? '<a href="#mis-servicios">Mis servicios</a>' : '<button class="colab" data-a="vender">Hazte colaborador</button>'}<a href="#agentes">Mis agentes</a><a href="#moneda">Mis ${dato(VARIAS)}${saldo == null ? '' : `<span class="cuanto">${SIMBOLO}${enSaldo()}</span>`}</a><a href="#decisiones">Decisiones</a>${instalable() ? INSTALAR : ''}<button data-a="salir">Cerrar sesión</button></div>` : '') + '</div>');
   // Se quita donde se llena un formulario, para no tapar los botones.
-  const llamame = ia && !['hablar', 'entrar', 'perfil', 'publicar', 'encargo', 'contratar', 'enviar'].includes(v); if (!!$('llamame') != llamame) { $('llamame')?.remove(); if (llamame) document.body.insertAdjacentHTML('beforeend', `<a id="llamame">${cara()}</a>`); }
+  const llamame = ia && !['hablar', 'entrar', 'perfil', 'editar-perfil', 'publicar', 'encargo', 'contratar', 'enviar'].includes(v); if (!!$('llamame') != llamame) { $('llamame')?.remove(); if (llamame) document.body.insertAdjacentHTML('beforeend', `<a id="llamame">${cara()}</a>`); }
   if (llamame) Object.assign($('llamame'), { href: '#' + direccion('hablar', idioma), title: tr('Habla conmigo'), ariaLabel: tr('Habla conmigo') });
   $('menu')?.addEventListener('click', () => $('menu').hidePopover());
   poner($('foot'), `<div class="w row sp"><b class="logo">Creativity</b><div class="row pie"><a href="#explorar">Pedidos abiertos</a><a href="#decisiones">Decisiones</a><a href="#agentes">Agentes de IA</a><a href="#moneda">${dato(FICHA)}</a><a href="#como-funciona">Ayuda</a><a href="${PAPER()}" target="_blank" rel="noopener">Paper</a>${ia ? '<a href="#hablar">Habla conmigo</a>' : ''}<a href="#privacidad">Privacidad</a>${instalable() ? INSTALAR : ''}${elegirIdioma('idiomaPie', IDIOMAS[idioma])}${D.reiniciar ? '<button class="lnk" data-a="reiniciar">Empezar de cero</button>' : ''}</div></div><p class="w legalpie">Los logos y marcas de otras empresas son de sus dueños. No patrocinan ni avalan a Creativity.</p>`);
@@ -431,7 +447,7 @@ async function abrir({ callado } = {}) {
 }
 // Pide a la IA la traducción de lo que se ve y no se ha consultado. Si falla, se queda el original.
 async function traducir(intento = 0) {
-  if (!ia || !datos) return;
+  if (!ia || !datos || vista[0] == 'perfil') return;   // lo propio se ve como se escribió
   const t = turno, lote = { pedidos: new Set(), servicios: new Set(), creadores: new Set() };
   let envio;
   if (vista[0] == 'encargo') envio = { pedido: vista[1], v: JSON.stringify(datos) };
@@ -705,7 +721,7 @@ const F = {
     yo = await D.pedir('guardar_perfil', { p_nombre: texto('nombre'), p_tipo: borrador.tipo || 'cliente', p_ciudad: texto('ciudad'), p_frase: k ? texto('frase') : yo?.frase || '', p_sobre: k ? texto('sobre') : yo?.sobre || '', p_habilidades: k ? borrador.habilidades || [] : yo?.habilidades || [] });
     if (modo == 'creador' && !k) modo = 'cliente';
     avisar(nuevo ? 'Tu cuenta está lista' : 'Perfil guardado');
-    if (nuevo || pendiente) await seguir(); else pintar();
+    if (nuevo || pendiente) await seguir(); else ir('perfil');
     if (nuevo) celebrar();
   },
   async ofertar() { await enEncargo('ofertar', { p_precio: numero('precio'), p_dias: numero('dias'), p_mensaje: texto('propuesta') }, 'Oferta enviada'); limpiar('precio', 'dias', 'propuesta'); },
@@ -748,9 +764,9 @@ addEventListener('hashchange', () => {
   limpiar('precio', 'dias', 'propuesta', 'entrega', 'enlace', 'mensaje', 'cambios', 'motivo', 'cuantas');
   const v = ruta()[0]; claveAgente = null; vaciar('entrega', 'mensaje');
   if (v == 'agentes') limpiar('habilidades', 'limitar');
-  if (v == 'perfil' && yo && !pendiente) cargarPerfil();
+  if (['perfil', 'editar-perfil'].includes(v) && yo && !pendiente) cargarPerfil();
   if (v != 'recuperar') enviadoA = '';
-  if (!['publicar', 'entrar', 'recuperar', 'clave', 'perfil', 'privacidad'].includes(v)) { limpiar('ia', 'cat', 'otroMonto', 'presupuesto', 'sprecio', 'plazo'); if (v != 'contratar') { limpiar('pedido'); vaciar('pedido'); } if (!['inicio', 'publicar'].includes(v)) vaciar('idea'); limpiar('invitado'); pendiente = null; guardar(); }
+  if (!['publicar', 'entrar', 'recuperar', 'clave', 'perfil', 'editar-perfil', 'privacidad'].includes(v)) { limpiar('ia', 'cat', 'otroMonto', 'presupuesto', 'sprecio', 'plazo'); if (v != 'contratar') { limpiar('pedido'); vaciar('pedido'); } if (!['inicio', 'publicar'].includes(v)) vaciar('idea'); limpiar('invitado'); pendiente = null; guardar(); }
   abrir(); scrollTo(0, 0);
 });
 // Mantiene al día la actividad de la portada.
@@ -788,7 +804,7 @@ async function iniciar() {
     if (hayCuenta) return trasEntrar();
     if (fallo) { ir('entrar'); return avisar('No se completó el ingreso con Google.', 1); }
   }
-  if (ruta()[0] == 'perfil' && yo && !pendiente) cargarPerfil();
+  if (['perfil', 'editar-perfil'].includes(ruta()[0]) && yo && !pendiente) cargarPerfil();
   await abrir();
 }
 iniciar();

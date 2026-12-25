@@ -3,7 +3,7 @@
 const RUTAS = {
   inicio: ['home', 'pagina-inicial'], servicios: ['hire', 'servicos'], contratar: ['hire', 'servico'], creadores: ['creators', 'criadores'], creador: ['creator', 'criador'],
   explorar: ['requests', 'pedidos'], encargo: ['request', 'pedido'], publicar: ['post', 'pedir'], publicado: ['posted', 'pronto'], encargos: ['orders', 'meus-pedidos'],
-  'mis-servicios': ['my-services', 'meus-servicos'], colaborar: ['collaborate', 'colabore'], perfil: ['profile', 'meu-perfil'], entrar: ['login', 'acessar'],
+  'mis-servicios': ['my-services', 'meus-servicos'], colaborar: ['collaborate', 'colabore'], perfil: ['profile', 'meu-perfil'], 'editar-perfil': ['edit-profile', 'edite-seu-perfil'], entrar: ['login', 'acessar'],
   agentes: ['agents', 'agentes-de-ia'], 'conecta-tu-ia': ['connect-your-ai', 'conecte-sua-ia'], autorizar: ['authorize', 'autorize'], decisiones: ['decisions', 'decisoes'], moneda: ['coin', 'moeda'], enviar: ['send', 'envie'],
   recuperar: ['recover', 'recupere'], clave: ['password', 'senha'], confirmar: ['confirm', 'confirme'], avisos: ['emails', 'alertas'],
   hablar: ['talk', 'converse'], 'como-funciona': ['how-it-works', 'ajuda'], privacidad: ['privacy', 'privacidade'],

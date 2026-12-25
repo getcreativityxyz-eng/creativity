@@ -179,3 +179,5 @@ nav .mas svg{width:48px;height:48px;padding:12px;margin-top:-24px;border-radius:
 .simbolo{width:22px;height:22px;flex:none;display:block}.novas{position:relative;white-space:nowrap;display:none;align-items:center;gap:7px;min-height:44px;padding:0 10px;border-radius:99px;text-decoration:none;font-size:16px}.novas b,.cuanto b{font-weight:600;font-variant-numeric:tabular-nums}.novas:hover{background:var(--gris)}
 .cuanto{display:flex;align-items:center;gap:7px;margin-left:auto}.conlogo{display:flex;align-items:center;gap:.28em}.conlogo .simbolo{width:.8em;height:.8em}
 @media(min-width:620px){.novas{display:flex}#menu .cuanto{display:none}}@media(min-width:900px) and (max-width:999px){nav a{padding-inline:7px}header .logo{margin-right:8px}}
+.cuantas{display:inline-flex;align-items:center;gap:7px}.falta{background:#e9edff}.falta .opt{background:#fff;text-decoration:none}.falta .opt::before{content:'+';color:var(--azul);font-weight:700;margin-right:-4px}
+.propio{max-width:640px;margin-top:28px}
