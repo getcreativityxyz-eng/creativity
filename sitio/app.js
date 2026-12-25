@@ -1,6 +1,6 @@
 import { CATS } from './categorias.js';
 import { IC } from './iconos.js';
-import { MARCAS } from './marcas.js';
+import { MARCAS, REDES } from './marcas.js';
 import { CONFIG } from './config.js';
 import { MONEDA, RANGO, numeroTexto, precio as precioTexto } from './moneda.js';
 import { direccion, enEspanol } from './rutas.js';
@@ -413,7 +413,7 @@ function marco() {
   const llamame = ia && !['hablar', 'entrar', 'perfil', 'editar-perfil', 'publicar', 'encargo', 'contratar', 'enviar'].includes(v); if (!!$('llamame') != llamame) { $('llamame')?.remove(); if (llamame) document.body.insertAdjacentHTML('beforeend', `<a id="llamame">${cara()}</a>`); }
   if (llamame) Object.assign($('llamame'), { href: '#' + direccion('hablar', idioma), title: tr('Habla conmigo'), ariaLabel: tr('Habla conmigo') });
   $('menu')?.addEventListener('click', () => $('menu').hidePopover());
-  poner($('foot'), `<div class="w row sp"><b class="logo">Creativity</b><div class="row pie"><a href="#explorar">Pedidos abiertos</a><a href="#decisiones">Decisiones</a><a href="#agentes">Agentes de IA</a><a href="#moneda">${dato(FICHA)}</a><a href="#como-funciona">Ayuda</a><a href="${PAPER()}" target="_blank" rel="noopener">Paper</a>${ia ? '<a href="#hablar">Habla conmigo</a>' : ''}<a href="#privacidad">Privacidad</a>${instalable() ? INSTALAR : ''}${elegirIdioma('idiomaPie', IDIOMAS[idioma])}${D.reiniciar ? '<button class="lnk" data-a="reiniciar">Empezar de cero</button>' : ''}</div></div><p class="w legalpie">Los logos y marcas de otras empresas son de sus dueños. No patrocinan ni avalan a Creativity.</p>`);
+  poner($('foot'), `<div class="w row sp"><div class="row redes"><b class="logo">Creativity</b>${REDES.map(([n, u, i]) => `<a href="${u}" target="_blank" rel="noopener" aria-label="${dato(n)}" title="${dato(n)}">${i}</a>`).join('')}</div><div class="row pie"><a href="#explorar">Pedidos abiertos</a><a href="#decisiones">Decisiones</a><a href="#agentes">Agentes de IA</a><a href="#moneda">${dato(FICHA)}</a><a href="#como-funciona">Ayuda</a><a href="${PAPER()}" target="_blank" rel="noopener">Paper</a>${ia ? '<a href="#hablar">Habla conmigo</a>' : ''}<a href="#privacidad">Privacidad</a>${instalable() ? INSTALAR : ''}${elegirIdioma('idiomaPie', IDIOMAS[idioma])}${D.reiniciar ? '<button class="lnk" data-a="reiniciar">Empezar de cero</button>' : ''}</div></div><p class="w legalpie">Los logos y marcas de otras empresas son de sus dueños. No patrocinan ni avalan a Creativity.</p>`);
 }
 function pintar() {
   const id = document.activeElement?.id;

@@ -181,3 +181,4 @@ nav .mas svg{width:48px;height:48px;padding:12px;margin-top:-24px;border-radius:
 @media(min-width:620px){.novas{display:flex}#menu .cuanto{display:none}}@media(min-width:900px) and (max-width:999px){nav a{padding-inline:7px}header .logo{margin-right:8px}}
 .cuantas{display:inline-flex;align-items:center;gap:7px}.falta{background:#e9edff}.falta .opt{background:#fff;text-decoration:none}.falta .opt::before{content:'+';color:var(--azul);font-weight:700;margin-right:-4px}
 .propio{max-width:640px;margin-top:28px}
+.redes{gap:0}.redes .logo{margin-right:10px}.redes a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--soft)}.redes a:hover{background:var(--gris);color:var(--ink)}.redes svg{width:19px;height:19px}
