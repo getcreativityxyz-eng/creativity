@@ -13,7 +13,8 @@
     "prueba:correos": "node pruebas/correos.mjs",
     "prueba:rutas": "node pruebas/rutas.mjs",
     "prueba:web": "node pruebas/navegador.mjs",
-    "pagina": "rm -rf docs && cp -r sitio docs && rm docs/_headers && touch docs/.nojekyll"
+    "prueba:paginas": "node pruebas/paginas.mjs",
+    "pagina": "node paginas/armar.mjs && rm -rf docs && cp -r sitio docs && rm docs/_headers && touch docs/.nojekyll"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

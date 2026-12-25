@@ -11,6 +11,8 @@ def r(a,b):
     global s
     assert a in s,a; s=s.replace(a,b)
 s=re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n','',s)
+s=re.sub(r'<link rel="(canonical|alternate)"[^>]*>\n|<script type="application/ld\+json">.*?</script>\n','',s)
+s=re.sub('<title>[^<]*</title>','<title>Creativity</title>',s)
 r('<title>Creativity</title>','<title>Creativity</title>\n<meta name="claude:search" content="Versión de prueba de Creativity, en español, inglés y portugués: un mercado donde se contratan servicios hechos con IA o se publican encargos para recibir ofertas. Permite crear cuentas de prueba, contratar, publicar, conversar, entregar y aprobar. Diseño blanco y simple con acento azul, parecido a una plataforma de freelancers.">')
 r('href="icono.svg"','href="data:image/svg+xml;base64,'+base64.b64encode(open('../sitio/icono.svg','rb').read()).decode()+'"')
 r('<link rel="manifest" href="app.webmanifest">\n<link rel="apple-touch-icon" href="icono-180.png">\n','')

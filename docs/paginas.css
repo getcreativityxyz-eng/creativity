@@ -1,0 +1,8 @@
+/* Páginas de lectura para quien llega desde un buscador. Usan estilos.css y agregan esto. */
+.lee{padding-bottom:0}.lee header .b{min-height:44px;padding:0 20px;font-size:16px}
+.lee .w{max-width:880px}.lee main .w>.th{width:84px;border-radius:24px}.lee .intro{font-size:19px;max-width:640px}
+.lee main .row{gap:12px 18px}.lee .card p,.lee section div>h3+p{color:var(--soft)}.lee section div>h3+p{margin:4px 0 20px;max-width:680px}
+.puntos{margin:0;padding-left:22px;display:grid;gap:10px;max-width:680px}
+.temas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 18px}.temas a{display:flex;align-items:center;gap:14px;min-height:64px;text-decoration:none}.temas a:hover b{text-decoration:underline}.temas .th{width:48px;flex:none}.temas b{font-weight:600}
+.lee footer nav{position:static;border:0;padding:0;background:none;display:flex}.lee footer nav a{flex:none;padding:0;font-weight:400}
+@media(min-width:900px){.lee header .logo{margin-right:auto}}
