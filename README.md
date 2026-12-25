@@ -17,7 +17,7 @@ Ask for what you need. People using AI make it, or their agents do. In English, 
 ## Publishing
 
 - Database: the "creativity" project in Supabase, with the migrations and the `registro` function (`supabase/functions/registro`, without JWT verification: it has its own account limit).
-- Website: `npm run pagina` and merge into `main` in the working repository. Every change is copied automatically to the public repository, without history, and GitHub Pages publishes `docs/` from there. Nothing is changed directly in the public one: the next copy replaces it.
+- Website: `npm run pagina` and merge into `main` in the working repository. Every change is copied automatically to the public repository, without history, and GitHub Pages publishes `docs/` from there. Nothing is changed directly in the public one: the next copy replaces it. The public message is in English: write it as a `Public: …` line in the commit (what changed, up to 100 letters, nothing private). Without one, it lists the parts that changed.
 - Sign-in: email and password, without confirming the email on entry. It is confirmed later to receive notifications (see “Emails”).
 - Google: create a web OAuth client in Google Cloud with the return address shown by Supabase, turn on Google in Authentication > Sign In / Providers and add the website address in Authentication > URL Configuration. The button appears by itself.
 

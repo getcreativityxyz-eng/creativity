@@ -17,7 +17,7 @@ Peça o que precisar. Quem faz são pessoas com IA, ou os agentes delas. Em port
 ## Publicar
 
 - Banco de dados: projeto "creativity" no Supabase, com as migrações e a função `registro` (`supabase/functions/registro`, sem verificação de JWT: tem seu próprio limite de contas).
-- Site: `npm run pagina` e unir a `main` no repositório de trabalho. Cada mudança é copiada sozinha para o repositório público, sem histórico, e o GitHub Pages publica `docs/` a partir dali. Nada se muda direto no público: a cópia seguinte o substitui.
+- Site: `npm run pagina` e unir a `main` no repositório de trabalho. Cada mudança é copiada sozinha para o repositório público, sem histórico, e o GitHub Pages publica `docs/` a partir dali. Nada se muda direto no público: a cópia seguinte o substitui. A mensagem pública é em inglês: escreve-se na mudança, em uma linha `Public: …` (o que mudou, até 100 letras, nada privado). Sem ela, diz quais partes mudaram.
 - Acesso: e-mail e senha, sem confirmar o e-mail ao entrar. Confirma-se depois para receber avisos (ver “E-mails”).
 - Google: criar um cliente OAuth web no Google Cloud com o endereço de retorno que o Supabase mostra, ativar o Google em Authentication > Sign In / Providers e adicionar o endereço do site em Authentication > URL Configuration. O botão aparece sozinho.
 
