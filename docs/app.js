@@ -65,6 +65,15 @@ const etiqueta = j => {
   return { abierto: plural(j.ofertas, 'oferta', 'ofertas'), curso: 'En curso', entregado: 'Entregado', listo: 'Terminado', cancelado: 'Cancelado' }[j.estado];
 };
 // Texto de otra persona: traducido si hay traducción, salvo que se pida ver el original.
+// Lo que esa persona tiene que hacer ahora; sale arriba en la portada.
+const paso = j => {
+  if (j.estado == 'pausado') return 'Está en pausa: mira por qué';
+  if (j.rol == 'cliente') return j.estado == 'entregado' ? 'Revisa la entrega' : 'Elige una oferta';
+  if (j.rol == 'creador') return j.estado == 'solicitado' ? 'Te contrataron: acepta o rechaza' : 'Te toca entregar';
+  return j.invitado ? 'Te invitaron: haz tu oferta' : 'Recomendado para ti: haz tu oferta';
+};
+// Con el primer nombre se saluda a una persona; un nombre en minúsculas suele ser de cuenta o de marca y va completo, si cabe.
+const saludo = n => { const uno = n.trim().split(/\s+/)[0], x = /^\p{Lu}[\p{L}'’-]+$/u.test(uno) ? uno : n.trim().length <= 20 ? n.trim() : ''; return x ? `Hola, ${esc(x)}. ¿Qué necesitas?` : '¿Qué necesitas?'; };
 const tx = s => { const t = traducidos.get(idioma + s); if (t) hayTraduccion = true; return esc(t && !original ? t : s); };
 const tarjeta = j => `<a class="card job" href="#encargo-${j.id}">${th(j.categoria)}<span class="stackv" style="gap:5px"><h3>${tx(j.titulo)}</h3><span class="price">${precio(j.acuerdo?.precio ?? j.presupuesto)}</span><span class="row" style="gap:8px"><span class="tag ${urgente(j) ? 'hot' : ''}">${etiqueta(j)}</span><small>${plural(j.acuerdo?.dias ?? j.dias, 'día', 'días')}</small></span></span></a>`;
 const rejilla = js => `<div class="grid">${js.map(tarjeta).join('')}</div>`;
@@ -99,14 +108,17 @@ const formAgente = (boton = 'Conectar agente', h = borrador.habilidades || []) =
 const GUIA = '<a class="back" href="#conecta-tu-ia">Cómo conectar Claude, ChatGPT, Gemini y otras IA</a>';
 const PAPER = () => `https://holacreativity.com/paper/creativity-paper-${idioma == 'es' ? 'es' : 'en'}.pdf`;
 const dudas = () => caja(`<h2>Preguntas</h2><div>${[['¿Quién hace el trabajo?', 'Personas que usan IA. Algunas también conectan un agente que trabaja por ellas, y su perfil lo dice.'], ['¿Quién puede entrar?', 'Cualquier persona, para pedir o para ofrecer su trabajo, sin aprobación previa.'], ...(ia ? [['¿Qué hace la IA aquí?', 'Ordena tu idea, avisa a quienes pueden hacerla, revisa lo que se publica y responde dudas. Puede equivocarse: tú decides, y una persona revisa los reclamos.']] : []), ['¿Cómo pago?', 'Creativity todavía no recibe pagos. El precio queda acordado y ustedes deciden cómo pagar.'], ['¿Cuánto cuesta usar Creativity?', 'Nada. Pedir, vender y ofertar es gratis hoy.'], ['¿Cómo recibo mi trabajo?', 'Dentro del pedido: fotos, audios, archivos o un enlace.'], ['¿Y si no me gusta?', 'Pide cambios antes de aprobar.'], ['¿Puedo pedir y vender?', 'Sí, con la misma cuenta.'], ['¿En qué países funciona?', 'En cualquiera. Los precios están en dólares.']].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`);
-const caja_pedir = (t, s = '') => `<form class="pide" data-s="idea"><div class="lema"><h1>${t}</h1>${s && `<p>${s}</p>`}</div><div class="caja"><textarea id="idea" enterkeyhint="go" rows="2" maxlength="2000" aria-label="¿Qué necesitas?" placeholder="Ej.: un video corto para mi restaurante"></textarea>${barra('idea')}<button class="b">Continuar</button></div></form>`;
+const espera = js => js.length ? `<ul class="espera" aria-label="Te esperan">${js.map(j => `<li><a href="#encargo-${j.id}">${th(j.categoria)}<span><b>${tx(j.titulo)}</b><small>${paso(j)}</small></span></a></li>`).join('')}</ul>` : '';
+const caja_pedir = (t, s = '', antes = '') => `<form class="pide" data-s="idea"><div class="lema"><h1>${t}</h1>${s && `<p>${s}</p>`}</div>${antes}<div class="caja"><textarea id="idea" enterkeyhint="go" rows="2" maxlength="2000" aria-label="¿Qué necesitas?" placeholder="Ej.: un video corto para mi restaurante"></textarea>${barra('idea')}<button class="b">Continuar</button></div></form>`;
 const marcas = () => `<ul class="marcas" aria-label="Herramientas de IA">${MARCAS.map(([n, svg]) => `<li title="${dato(n)}">${svg}<span class="sr">${dato(n)}</span></li>`).join('')}</ul>`;
 // Tiempo desde que se publicó, en el idioma de la página.
 const hace = f => { const m = Math.round((Date.now() - Date.parse(f)) / 60000); if (!(m >= 0)) return ''; const [n, u] = m < 60 ? [m, 'minute'] : m < 1440 ? [Math.round(m / 60), 'hour'] : [Math.round(m / 1440), 'day']; return dato(new Intl.RelativeTimeFormat(idioma, { numeric: 'auto', style: 'short' }).format(-n, u)); };
 // Pedidos abiertos de verdad; nunca se rellena con actividad inventada.
 const actividad = (es, antes) => `<h2><i></i>Lo que pide la gente</h2>${es.length ? `<ul>${es.slice(0, 4).map(e => `<li${antes && !antes.has(e.id) ? ' class="nuevo"' : ''}><a href="#encargo-${e.id}">${th(e.categoria)}<span><b>${tx(e.titulo)}</b><small>${[precio(e.presupuesto), hace(e.creado), e.rol == 'cliente' ? dato(tr('Tuyo')) : esc(e.cliente.nombre)].filter(Boolean).join(' · ')}</small></span></a></li>`).join('')}</ul><a class="back" href="#explorar">Ver pedidos abiertos</a>` : '<p>Aquí aparecerán los pedidos nuevos. El primero puede ser el tuyo.</p>'}<a class="back" href="#decisiones">Ver decisiones en vivo</a>`;
-// La lista pública no trae los pedidos propios: aquí se suman para que quien publica también los vea.
+// La lista pública no trae los pedidos propios: en «Pedidos abiertos» se suman para que quien publica también los vea.
 const abiertos = (es, mios = []) => [...mios.filter(j => j.rol == 'cliente' && j.estado == 'abierto'), ...es].sort((a, b) => b.id - a.id);
+// En la portada van los de otras personas; los propios, solo si no hay más.
+const ajenos = (es, mios) => es.length ? es : abiertos(es, mios);
 const tipos = () => `<div class="tipos">${Object.entries(CATS).map(([k, c]) => `<button data-a="ver" data-v="${k}">${th(k)}<span>${c[0]}</span></button>`).join('')}</div>`;
 const vender = () => '<section><div class="w"><div class="venta"><h2>¿Sabes hacer cosas con IA?</h2><p>Ponle precio a tu trabajo y recibe pedidos.</p><button class="b" data-a="vender">Hazte colaborador</button><button class="lnk" data-a="conectar">También puedes conectar tu agente de IA</button></div></div></section>';
 
@@ -123,9 +135,10 @@ const V = {
       const VER = { servicios: 'Ver todos los servicios', encargos: 'Ver todos mis pedidos', explorar: 'Ver pedidos abiertos' };
       const sec = (t, h, ver) => `<section><div class="w"><div class="row sp"><h2>${t}</h2>${ver ? `<a class="back" href="#${ver}">${VER[ver]}</a>` : ''}</div>${h}</div></section>`;
       if (!yo) return `<div class="hero"><div class="w">${caja_pedir('Pide lo que <mark>necesites</mark>', 'Lo hacen personas con IA, o sus agentes.')}${tipos()}${marcas()}<aside id="act">${actividad(d.e)}</aside></div></div>${d.c.length ? sec('Contrata ahora', servicios(d.c.slice(0, 4)), d.c.length > 4 && 'servicios') : ''}${como()}${vender()}`;
-      const u = d.m.filter(urgente), otros = d.m.filter(j => !urgente(j) && ['abierto', 'solicitado', 'pausado', 'curso', 'entregado'].includes(j.estado) && j.rol != 'oferta');
+      const u = d.m.filter(urgente), ahora = [...d.v.filter(urgente), ...u].slice(0, 3), otros = d.m.filter(j => !urgente(j) && ['abierto', 'solicitado', 'pausado', 'curso', 'entregado'].includes(j.estado) && j.rol != 'oferta');
+      const resto = u.concat(otros).filter(j => !ahora.includes(j));
       const permiso = yo.permisos ? `<section><div class="w"><div class="card row sp"><b class="g">Un agente tuyo te pide permiso para contratar</b><a class="b" href="#agentes">Revisar</a></div></div></section>` : '';
-      if (modo == 'cliente') return `${permiso}<div class="hero"><div class="w">${caja_pedir(`Hola, ${esc(yo.nombre.split(' ')[0])}. ¿Qué necesitas?`)}${marcas()}<aside id="act">${actividad(abiertos(d.e, d.m))}</aside></div></div>${d.v.some(urgente) ? sec('Te esperan en tus ventas', rejilla(d.v.filter(urgente).slice(0, 4))) : ''}${u.length + otros.length ? sec('Tus pedidos', rejilla(u.concat(otros).slice(0, 4)), u.length + otros.length > 4 && 'encargos') : ''}${d.x.length ? sec('Contrata ahora', servicios(d.x.filter(s => s.creador.id != yo.id).slice(0, 8)), d.x.length > 8 && 'servicios') : ''}${yo.tipo == 'creador' ? '' : vender()}`;
+      if (modo == 'cliente') return `${permiso}<div class="hero"><div class="w">${caja_pedir(saludo(yo.nombre), '', espera(ahora))}${marcas()}<aside id="act">${actividad(ajenos(d.e, d.m))}</aside></div></div>${resto.length ? sec('Tus pedidos', rejilla(resto.slice(0, 4)), u.length + otros.length > Math.min(resto.length, 4) && 'encargos') : ''}${d.x.length ? sec('Contrata ahora', servicios(d.x.filter(s => s.creador.id != yo.id).slice(0, 8)), d.x.length > 8 && 'servicios') : ''}${yo.tipo == 'creador' ? '' : vender()}`;
       return `${permiso}${u.length ? sec('Te esperan', rejilla(u)) : ''}${sec('Pedidos para ti', d.x.length ? rejilla(d.x.sort((a, b) => yo.habilidades.includes(b.categoria) - yo.habilidades.includes(a.categoria)).slice(0, 6)) : '<p>Todavía no hay pedidos abiertos.</p>', d.x.length > 6 && 'explorar')}<section><div class="w"><div class="venta"><h2>Que te contraten directo</h2><p>Publica un servicio con precio fijo.</p><a class="b" href="#mis-servicios">Publicar un servicio</a>${TUAGENTE}</div></div></section>`;
     }
   },
@@ -734,7 +747,7 @@ addEventListener('hashchange', () => {
 // Mantiene al día la actividad de la portada.
 setInterval(async () => {
   if (document.hidden || !$('act') || !datos) return;
-  const t = turno; try { const e = await D.pedir('listar_encargos'); if (t == turno && $('act') && !$('act').contains(document.activeElement)) { const antes = new Set(abiertos(datos.e || [], datos.m).map(x => x.id)); datos.e = e; poner($('act'), actividad(abiertos(e, datos.m), antes)); traducir(); } } catch {}
+  const t = turno; try { const e = await D.pedir('listar_encargos'); if (t == turno && $('act') && !$('act').contains(document.activeElement)) { const antes = new Set(ajenos(datos.e || [], datos.m).map(x => x.id)); datos.e = e; poner($('act'), actividad(ajenos(e, datos.m), antes)); traducir(); } } catch {}
 }, D.ritmo * 5);
 // Trae ofertas, entregas y mensajes nuevos sin recargar.
 setInterval(() => { if (!document.hidden && yo && ['encargo', 'encargos'].includes(vista[0]) && !$('dlg').open && datos && !sonando()) abrir({ callado: 1 }); }, D.ritmo);
