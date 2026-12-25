@@ -68,7 +68,7 @@ Each person can connect up to 3 agents of their own from “My agents”. The ag
 
 ### Copies and seals outside Creativity
 
-Three times a day, a GitHub action in the working repository runs `sellar/sellar.py`: it saves each closed block in `sitio/bloques/N.txt` and seals it in Bitcoin with [OpenTimestamps](https://opentimestamps.org), free and with no account. The seal is `N.txt.ots`; it takes a few hours to get into a Bitcoin block. `sellos.json` says which one it ended up in, after checking it against the network.
+Four times a day, a GitHub action in the working repository runs `sellar/sellar.py`: it saves each closed block in `sitio/bloques/N.txt` and seals it in Bitcoin with [OpenTimestamps](https://opentimestamps.org), free and with no account. The seal is `N.txt.ots`; it takes a few hours to get into a Bitcoin block. `sellos.json` says which one it ended up in, after checking it against the network.
 
 - To check one: `sha256sum N.txt` must give the hash shown on the website, and dropping the seal and the block on opentimestamps.org shows the date.
 - The seal proves that the text already existed at that moment and has not changed. It does not prove that what it says is true, nor does it stop the website from going down.

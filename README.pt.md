@@ -68,7 +68,7 @@ Cada pessoa pode conectar até 3 agentes próprios em “Meus agentes”. O agen
 
 ### Cópias e selos fora da Creativity
 
-Três vezes por dia, uma ação do GitHub do repositório de trabalho executa `sellar/sellar.py`: guarda cada bloco fechado em `sitio/bloques/N.txt` e o sela no Bitcoin com [OpenTimestamps](https://opentimestamps.org), grátis e sem conta. O selo é `N.txt.ots`; leva algumas horas para entrar em um bloco do Bitcoin. `sellos.json` diz em qual ficou, depois de verificá-lo contra a rede.
+Quatro vezes por dia, uma ação do GitHub do repositório de trabalho executa `sellar/sellar.py`: guarda cada bloco fechado em `sitio/bloques/N.txt` e o sela no Bitcoin com [OpenTimestamps](https://opentimestamps.org), grátis e sem conta. O selo é `N.txt.ots`; leva algumas horas para entrar em um bloco do Bitcoin. `sellos.json` diz em qual ficou, depois de verificá-lo contra a rede.
 
 - Para verificar um: `sha256sum N.txt` deve dar o hash que o site mostra, e ao soltar o selo e o bloco em opentimestamps.org aparece a data.
 - O selo prova que esse texto já existia naquele momento e não mudou. Não prova que o que está escrito seja verdade nem impede que o site caia.
