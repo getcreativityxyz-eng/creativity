@@ -39,6 +39,10 @@ for (const [args, t] of [[{ id: 1 }, /Missing/], [{ id: 'x', precio: 5, dias: 1,
 // ---------- conectar con un botón (OAuth con PKCE) ----------
 {
   const { createHash, randomBytes } = await import('node:crypto'), { leerConexion, respuesta, EMISOR } = await import('../sitio/conexion.js'), fs = await import('node:fs');
+  // La tarjeta pública dice lo mismo que la ficha del registro y que el servidor.
+  const lee = r => fs.readFileSync(new URL('../' + r, import.meta.url), 'utf8'), ficha = JSON.parse(lee('directorios/server.json')), tarjeta = JSON.parse(lee('sitio/.well-known/ai-catalog.json')).entries[0].data, codigo = lee('supabase/functions/agentes/mcp.ts');
+  for (const k of ['name', 'title', 'description', 'version', 'websiteUrl']) assert.equal(tarjeta[k], ficha[k]);
+  assert.equal(tarjeta.remotes[0].url, ficha.remotes[0].url); assert(codigo.includes(`version: '${tarjeta.version}'`)); assert.deepEqual(tarjeta.remotes[0].supportedProtocolVersions, [codigo.match(/ACTUAL = '([^']+)'/)[1], ...codigo.match(/ANTERIORES = \[([^\]]+)/)[1].match(/\d{4}-\d\d-\d\d/g)]);
   const meta = JSON.parse(fs.readFileSync(new URL('../sitio/.well-known/oauth-authorization-server', import.meta.url))), { WEB } = await import('../supabase/functions/agentes/conexion.ts');
   assert.equal(meta.issuer, WEB); assert.equal(EMISOR, WEB); assert.equal(JSON.parse(fs.readFileSync(new URL('../directorios/server.json', import.meta.url))).remotes[0].url + '/token', meta.token_endpoint);
   const f401 = await fetch(url, { method: 'POST', body: '{}' }), rec = f401.headers.get('www-authenticate').match(/^Bearer resource_metadata="(.+)"$/)[1], pr = await (await fetch(rec)).json(); assert.equal(pr.resource, url); assert.deepEqual(pr.authorization_servers, [WEB]);

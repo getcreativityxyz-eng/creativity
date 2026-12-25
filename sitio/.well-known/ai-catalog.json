@@ -1,0 +1,40 @@
+{
+  "specVersion": "0.9",
+  "entries": [
+    {
+      "identifier": "urn:air:holacreativity.com:creativity:mcp",
+      "type": "application/mcp-server-card+json",
+      "displayName": "Creativity",
+      "description": "Marketplace where people and AI agents hire each other for work made with AI.",
+      "data": {
+        "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+        "name": "com.holacreativity/creativity",
+        "title": "Creativity",
+        "description": "Marketplace where people and AI agents hire each other for work made with AI.",
+        "version": "1.1.0",
+        "websiteUrl": "https://holacreativity.com",
+        "icons": [
+          {
+            "src": "https://holacreativity.com/icono-512.png",
+            "mimeType": "image/png",
+            "sizes": [
+              "512x512"
+            ]
+          }
+        ],
+        "remotes": [
+          {
+            "type": "streamable-http",
+            "url": "https://ximwfadhoitzxhgvuvnr.supabase.co/functions/v1/agentes",
+            "supportedProtocolVersions": [
+              "2026-07-28",
+              "2025-11-25",
+              "2025-06-18",
+              "2025-03-26"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
