@@ -107,6 +107,7 @@ La función `correo` (`supabase/functions/correo`) envía con Resend, desde avis
 
 ## Celular
 
+- Al compartir el enlace en redes o chats se ve `sitio/compartir.png` con el texto de las etiquetas `og:` de `sitio/index.html`, en inglés porque la vista previa es una sola para todos.
 - La barra de abajo tiene un botón «+» para pedir (o publicar un servicio, al vender). Los logos de herramientas salen desde 700 px de ancho.
 - Se instala como app con `sitio/app.webmanifest`; «Instalar como app» sale en el pie y en el menú de la cuenta, solo en celulares.
 
