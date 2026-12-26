@@ -61,6 +61,11 @@ await Promise.all([
     await x.p.goto(U + '#publicar'); await x.p.fill('#idea', 'Un afiche'); await x.k('US$50'); await x.k('3 días'); await x.k('Recibir ofertas'); await x.k('Continuar con Google'); await x.p.getByText('¿Cómo te llamas?').waitFor(); assert.equal(await x.p.inputValue('#nombre'), 'Gabi Google'); assert(!x.p.url().includes('code='));
     await x.p.locator('[name=acepto]').check(); await x.k('Listo'); await x.p.getByRole('link', { name: 'Ver ofertas' }).click(); await x.p.getByText('Esperando ofertas').waitFor();
   }),
+  caso('google: desde Instagram y TikTok se entra con correo', async () => {
+    for (const ua of ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 410.0.0', 'Mozilla/5.0 (Linux; Android 12; SM-G990U2; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0 Mobile Safari/537.36 BytedanceWebview/d8a21c6']) for (const l of ['es-CO', 'en-US', 'pt-BR']) {
+      const c = await b.newContext({ viewport: { width: 390, height: 800 }, locale: l, userAgent: ua, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); p.setDefaultTimeout(9000); await p.goto(U + '#entrar'); await p.locator('[data-a=copiarWeb]').click(); await p.locator('#toast:not(:empty)').waitFor(); assert.match(await p.evaluate(() => navigator.clipboard.readText()), /#(entrar|login|acessar)$/); assert.equal(await p.locator('.google').count(), 0); assert.deepEqual(await p.evaluate(() => [...sinTraducir]), []); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.screenshot({ path: '/tmp/w-enapp-' + l + '.png' }); await c.close();
+    }
+  }),
   caso('google: archivo local', async () => {
     const x = await abrir(L); await x.k('Entrar', 'link'); await x.p.getByText('sin conectar tu Google').waitFor(); await x.foto('google-local'); await x.k('Continuar con Google'); await x.p.fill('#nombre', 'Gabi'); await x.p.locator('[name=acepto]').check(); await x.k('Listo'); await x.p.getByText('Hola, Gabi').waitFor(); await x.k('Perfil', 'link'); await x.k('Cerrar sesión'); await x.k('Entrar', 'link'); await x.k('Continuar con Google'); await x.p.getByText('Hola, Gabi').waitFor();
   }),
