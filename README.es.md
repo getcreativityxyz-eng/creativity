@@ -118,7 +118,7 @@ La función `correo` (`supabase/functions/correo`) envía con Resend, desde avis
 ## Precios e idioma
 
 - Los precios son dólares enteros: `sitio/moneda.js` y `app.precio_valido` en la base.
-- El español es el texto original en `sitio/app.js`; el inglés está en `sitio/en.js` y el portugués en `sitio/pt.js`, con las mismas claves; los ejemplos, en `demo/ejemplos-en.js` y `demo/ejemplos-pt.js`. `pruebas/navegador.mjs` falla si queda un texto sin traducir y `pruebas/rutas.mjs` si un idioma tiene textos que otro no.
+- El español es el texto original en `sitio/app.js`; el inglés está en `sitio/en.js` y el portugués en `sitio/pt.js`, con las mismas claves; los ejemplos, en `demo/ejemplos-en.js` y `demo/ejemplos-pt.js`. `pruebas/navegador.mjs` falla si queda un texto sin traducir y `pruebas/rutas.mjs` si un idioma tiene textos que otro no. En la primera visita, la web usa español o portugués si el navegador está así; si no, el idioma del país, que se deduce de la zona horaria (`sitio/paises.js`), e inglés en los demás.
 - Para sumar un idioma: su archivo de textos, `IDIOMAS` y `TEXTOS` en `sitio/idioma.js`, sus direcciones en `sitio/rutas.js`, la descripción en `documento()` de `sitio/app.js`, `IDIOMAS` y `SENALES` en `supabase/functions/ia/ia.ts` y una migración como la del portugués.
 
 ## Pendiente

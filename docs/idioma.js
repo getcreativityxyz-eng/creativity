@@ -3,6 +3,7 @@
 import { EN } from './en.js';
 import { PT } from './pt.js';
 import { direccion, idiomaDe } from './rutas.js';
+import { idiomaDeZona } from './paises.js';
 export const IDIOMAS = { es: 'Español', en: 'English', pt: 'Português' };
 const TEXTOS = { en: EN, pt: PT };
 const A = '\uE000', Z = '\uE001', MARCA = /\uE000([^\uE001]*)\uE001/g;
@@ -10,8 +11,12 @@ const A = '\uE000', Z = '\uE001', MARCA = /\uE000([^\uE001]*)\uE001/g;
 // Las direcciones en español no lo cambian: son las que ya se compartieron antes de haber otras.
 let guardado; const llega = idiomaDe(location.hash.slice(1)), propio = llega && llega != 'es' ? llega : null;
 try { if (propio) sessionStorage.setItem('creativity-idioma', propio); guardado = sessionStorage.getItem('creativity-idioma') || localStorage.getItem('creativity-idioma'); } catch {}
-const navegador = (navigator.language || 'es').slice(0, 2).toLowerCase();
-export let idioma = propio || (Object.hasOwn(IDIOMAS, guardado || '') ? guardado : Object.hasOwn(IDIOMAS, navegador) ? navegador : 'en');
+// Sin elección propia: español o portugués si el navegador está así; si no, el idioma del país. Muchos equipos vienen en inglés.
+// El país se deduce de la zona horaria del equipo: no se consulta a nadie ni se guarda.
+const navegador = (navigator.language || '').slice(0, 2).toLowerCase();
+let zona = ''; try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
+const delPais = idiomaDeZona(zona), inicial = navegador == 'es' || navegador == 'pt' ? navegador : delPais || 'en';
+export let idioma = propio || (Object.hasOwn(IDIOMAS, guardado || '') ? guardado : inicial);
 export const cambiarIdioma = v => { idioma = v; try { sessionStorage.removeItem('creativity-idioma'); localStorage.setItem('creativity-idioma', v); } catch {} };
 export const faltan = new Set();   // textos sin traducir, para las pruebas
 export const limpio = s => String(s ?? '').replace(/[\uE000\uE001]/g, '');

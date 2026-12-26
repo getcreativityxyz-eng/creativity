@@ -118,7 +118,7 @@ The `correo` function (`supabase/functions/correo`) sends with Resend, from avis
 ## Prices and language
 
 - Prices are whole dollars: `sitio/moneda.js` and `app.precio_valido` in the database.
-- Spanish is the original text in `sitio/app.js`; English is in `sitio/en.js` and Portuguese in `sitio/pt.js`, with the same keys; the examples, in `demo/ejemplos-en.js` and `demo/ejemplos-pt.js`. `pruebas/navegador.mjs` fails if any text is left untranslated and `pruebas/rutas.mjs` if one language has texts another does not.
+- Spanish is the original text in `sitio/app.js`; English is in `sitio/en.js` and Portuguese in `sitio/pt.js`, with the same keys; the examples, in `demo/ejemplos-en.js` and `demo/ejemplos-pt.js`. `pruebas/navegador.mjs` fails if any text is left untranslated and `pruebas/rutas.mjs` if one language has texts another does not. On a first visit, the site uses Spanish or Portuguese if the browser does; otherwise, the language of the country, worked out from the time zone (`sitio/paises.js`), and English everywhere else.
 - To add a language: its text file, `IDIOMAS` and `TEXTOS` in `sitio/idioma.js`, its addresses in `sitio/rutas.js`, the description in `documento()` in `sitio/app.js`, `IDIOMAS` and `SENALES` in `supabase/functions/ia/ia.ts` and a migration like the Portuguese one.
 
 ## To do

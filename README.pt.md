@@ -118,7 +118,7 @@ A função `correo` (`supabase/functions/correo`) envia com Resend, de avisos@ho
 ## Preços e idioma
 
 - Os preços são dólares inteiros: `sitio/moneda.js` e `app.precio_valido` no banco.
-- O espanhol é o texto original em `sitio/app.js`; o inglês está em `sitio/en.js` e o português em `sitio/pt.js`, com as mesmas chaves; os exemplos, em `demo/ejemplos-en.js` e `demo/ejemplos-pt.js`. `pruebas/navegador.mjs` falha se ficar um texto sem traduzir e `pruebas/rutas.mjs` se um idioma tiver textos que outro não tem.
+- O espanhol é o texto original em `sitio/app.js`; o inglês está em `sitio/en.js` e o português em `sitio/pt.js`, com as mesmas chaves; os exemplos, em `demo/ejemplos-en.js` e `demo/ejemplos-pt.js`. `pruebas/navegador.mjs` falha se ficar um texto sem traduzir e `pruebas/rutas.mjs` se um idioma tiver textos que outro não tem. Na primeira visita, o site usa espanhol ou português se o navegador estiver assim; senão, o idioma do país, deduzido do fuso horário (`sitio/paises.js`), e inglês nos demais.
 - Para somar um idioma: seu arquivo de textos, `IDIOMAS` e `TEXTOS` em `sitio/idioma.js`, seus endereços em `sitio/rutas.js`, a descrição em `documento()` de `sitio/app.js`, `IDIOMAS` e `SENALES` em `supabase/functions/ia/ia.ts` e uma migração como a do português.
 
 ## Pendente

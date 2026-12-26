@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { direccion, enEspanol, idiomaDe } from '../sitio/rutas.js';
+import { idiomaDeZona } from '../sitio/paises.js';
 import { EN } from '../sitio/en.js';
 import { PT } from '../sitio/pt.js';
 import { EJEMPLOS_EN } from '../demo/ejemplos-en.js';
@@ -17,6 +18,7 @@ for (const p of todas) for (const a of idiomas) {
   assert.equal(idiomaDe(d), a, d); assert.equal(enEspanol(d), p); for (const b of idiomas) assert.equal(direccion(d, b), direccion(p, b));
 }
 for (const x of ['', 'nada', 'constructor', 'hire-x', 'coin-3', 'moeda-3']) assert(idiomaDe(x) == null && enEspanol(x) == x && direccion(x, 'pt') == x);
+for (const [z, i] of Object.entries({ 'America/Bogota': 'es', 'America/Argentina/Ushuaia': 'es', 'America/Buenos_Aires': 'es', 'Europe/Madrid': 'es', 'America/Sao_Paulo': 'pt', 'America/Bahia': 'pt', 'America/Bahia_Banderas': 'es', 'Europe/Lisbon': 'pt', 'America/New_York': null, 'Europe/Paris': null, 'America/': null, UTC: null, '': null })) assert.equal(idiomaDeZona(z), i, z);
 const huecos = t => t.split('{}').length;
 for (const [uno, otro] of [[EN, PT], [EJEMPLOS_EN, EJEMPLOS_PT]]) {
   assert.deepEqual(Object.keys(otro).filter(k => !Object.hasOwn(uno, k)), [], 'sobran en portugués'); assert.deepEqual(Object.keys(uno).filter(k => !Object.hasOwn(otro, k)), [], 'faltan en portugués');
