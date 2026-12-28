@@ -158,5 +158,6 @@ export const EN = {
 'Avisos activados': 'Updates turned on',
 'Avisos desactivados': 'Updates turned off',
 'Entra para ver este pedido': 'Log in to see this request',
-'Solo lo ven las personas que participan en él.': 'Only the people taking part in it can see it.'
+'Solo lo ven las personas que participan en él.': 'Only the people taking part in it can see it.',
+'Esto puedes recibir': 'What you can get', 'Ejemplos hechos por la IA de Creativity.': 'Examples made by Creativity’s AI.', 'Ejemplos': 'Examples', 'Un afiche': 'A poster', 'Un video corto': 'A short video', 'Un cuento': 'A story', 'Un afiche para': 'A poster for', 'Un video corto para': 'A short video for', 'Un cuento para': 'A story for', 'Un afiche para…': 'A poster for…', 'Un video corto para…': 'A short video for…', 'Un cuento para…': 'A story for…', 'Pedir algo así': 'Ask for one', 'Afiche amarillo con un helado de tres bolas': 'Yellow poster with a three-scoop ice cream cone', 'Un vaso se llena de limonada con hielo y limón': 'A glass fills with lemonade, ice and lemon', 'La luna no tenía sueño': 'The moon wasn’t sleepy', 'Esa noche, la luna bajó a preguntarle a Tomás cómo se hacía para dormir.': 'That night, the moon came down to ask Tom how to fall asleep.', '—Primero cierras los ojos —dijo él.': '“First you close your eyes,” he said.', '—¿Y quién alumbra el camino de los gatos?': '“Then who lights the way for the cats?”', 'Tomás lo pensó un rato. Después encendió su linterna.': 'Tom thought for a while. Then he turned on his flashlight.', 'Precio y plazo:': 'Price and time:'
 };

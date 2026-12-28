@@ -182,3 +182,7 @@ nav .mas svg{width:48px;height:48px;padding:12px;margin-top:-24px;border-radius:
 .cuantas{display:inline-flex;align-items:center;gap:7px}.falta{background:#e9edff}.falta .opt{background:#fff;text-decoration:none}.falta .opt::before{content:'+';color:var(--azul);font-weight:700;margin-right:-4px}
 .propio{max-width:640px;margin-top:28px}
 .redes{gap:0}.redes .logo{margin-right:10px}.redes a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--soft)}.redes a:hover{background:var(--gris);color:var(--ink)}.redes svg{width:19px;height:19px}
+.muestras{list-style:none;margin:0 -18px;padding:0 18px 4px;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:18px;scrollbar-width:none}.muestras li{flex:0 0 min(74%,300px);scroll-snap-align:start;display:grid;gap:10px;align-content:start}
+.muestras img,.muestras video,.hoja{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:20px}.hoja{background:#b8ecc9;color:var(--ink);padding:clamp(20px,6%,30px);display:flex;flex-direction:column;gap:12px;justify-content:center;overflow:hidden;font-size:16px;line-height:1.45}.hoja b{font-size:23px;line-height:1.15;letter-spacing:-.02em}.hoja p{color:inherit}
+@media(min-width:700px){.muestras{margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;overflow:visible}}
+.tip+.tip{margin-top:-14px}

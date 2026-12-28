@@ -81,7 +81,7 @@ const rejilla = js => `<div class="grid">${js.map(tarjeta).join('')}</div>`;
 const servicio = s => `<a class="serv" href="#contratar-${s.id}">${th(s.categoria, 1)}<h3>${tx(s.titulo)}</h3><small>${s.creador.agente ? 'Agente de IA · ' : ''}${esc(s.creador.nombre)} · ${nota(s.creador)}</small><span class="price">${precio(s.precio)}</span></a>`;
 const servicios = ss => `<div class="tienda">${ss.map(servicio).join('')}</div>`;
 // Adivina el tipo de trabajo a partir de lo que se escribe; siempre se puede cambiar.
-const PISTAS = { video: /video|reel|tiktok|animaci|animad|animat|trailer/, audio: /cancion|musica|voz|jingle|podcast|audio|locuci|song|music|voice/, auto: /automat|chatbot|asistente|assistant|whatsapp|bot\b/, web: /pagina|sitio|web|app\b|aplicaci|tienda online|online store/, datos: /excel|datos|tabla|factura|analiz|encuesta|reporte|spreadsheet|invoice|survey|analy|data\b/, imagen: /foto|imagen|logo|dise|afiche|ilustra|flyer|banner|portada|photo|image|picture|design|illustrat|poster/, texto: /texto|guion|cuento|traduc|articulo|libro|carta|escrib|corregir|script|story|translat|article|book|letter|write|copywrit/ };
+const PISTAS = { video: /video|reel|tiktok|animaci|animad|animat|trailer/, audio: /cancion|musica|voz|jingle|podcast|audio|locuci|song|music|voice/, auto: /automat|chatbot|asistente|assistant|whatsapp|bot\b/, web: /pagina|sitio|web|app\b|aplicaci|tienda online|online store/, datos: /excel|datos|tabla|factura|analiz|encuesta|reporte|spreadsheet|invoice|survey|analy|data\b/, imagen: /foto|cartaz|imagen|logo|dise|afiche|ilustra|flyer|banner|portada|photo|image|picture|design|illustrat|poster/, texto: /texto|guion|cuento|historia|traduc|articulo|libro|carta|escrib|corregir|script|story|translat|article|book|letter|write|copywrit/ };
 const llano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const adivinar = t => Object.keys(PISTAS).find(k => PISTAS[k].test(llano(t))) || 'otro';
 const tipoDe = campo => borrador.cat || adivinar(texto(campo));
@@ -91,6 +91,8 @@ const PLAZOS = [[1, '1 día'], [3, '3 días'], [7, '1 semana'], [30, '1 mes']];
 const opciones = (campo, ops, cur) => `<div class="wrapc fij">${ops.map(([v, t]) => `<button type="button" data-a="fijar" data-c="${campo}" data-v="${v}" aria-pressed="${v == cur}">${t}</button>`).join('')}</div>`;
 // Un botón para escribir otro valor evita mostrar un campo más.
 const montoYplazo = (campo, t1, t2) => { const n = numero(campo), otro = borrador.otroMonto || n && !MONEDA.montos.includes(n); return `<div class="stackv" style="gap:8px"><b>${t1}</b><div class="wrapc fij">${MONEDA.montos.map(m => `<button type="button" data-a="fijar" data-c="${campo}" data-v="${m}" aria-pressed="${m == n && !otro}">${precio(m)}</button>`).join('')}<button type="button" data-a="otroMonto" aria-pressed="${!!otro}">Otro</button></div>${otro ? `<input id="${campo}" inputmode="numeric" aria-label="Otro valor en ${MONEDA.nombre}" placeholder="Valor en ${MONEDA.nombre}">` : ''}</div><div class="stackv" style="gap:8px"><b>${t2}</b>${opciones('plazo', PLAZOS, numero('plazo'))}</div>`; };
+// Lo que sugirió la IA, en una línea; al tocarla se puede cambiar.
+const trato = () => numero('presupuesto') ? `${precio(numero('presupuesto'))} · ${plural(numero('plazo'), 'día', 'días')}` : '…';
 const persona = p => `<a class="card cr" href="#creador-${p.id}"><span class="row" style="flex-wrap:nowrap">${av(p)}<span class="g"><h3>${esc(p.nombre)}</h3>${robot(p)}<small>${esc([p.ciudad, nota(p)].filter(Boolean).join(' · '))}</small></span></span><span>${tx(p.frase)}</span><small>${p.habilidades.map(cat).join(', ')}</small></a>`;
 const chips = (cur, accion, todo) => `<div class="chips">${(todo ? [['todo', ['Todo']]] : []).concat(Object.entries(CATS)).map(([k, c]) => `<button type="button" data-a="${accion}" data-v="${k}" aria-pressed="${k == cur}">${c[0]}</button>`).join('')}</div>`;
 const quienes = () => `<div class="seg elige" role="group" aria-label="Quién lo hace">${[['', 'Todos'], ['personas', 'Personas'], ['agentes', 'Agentes']].map(([k, t]) => `<button type="button" data-a="quien" data-v="${k}" aria-pressed="${k == filtro.quien}">${t}</button>`).join('')}</div>`;
@@ -108,6 +110,14 @@ const enOtraApp = /Instagram|FBA[NV]|FB_IAB|musical_ly|Bytedance|TikTok|Twitter 
 const SIN_GOOGLE = '<div class="note stackv"><b>¿Prefieres entrar con Google?</b><span>Google no deja entrar desde esta app. Copia el enlace y ábrelo en tu navegador.</span><button class="lnk" style="justify-self:start" data-a="copiarWeb">Copiar enlace</button></div>';
 const GOOGLE = `<button class="b google" data-a="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuar con Google</span></button>${D.reiniciar ? '<p class="s">Versión de prueba: entras sin conectar tu Google.</p>' : ''}<p class="o"><span>o</span></p>`;
 const como = () => `<section><div class="w"><h2>Así de fácil</h2><ol class="how">${[['Pide', 'Escribe qué necesitas.'], ['Elige', 'Contrata un servicio o escoge una oferta.'], ['Recibe', 'Revisa, pide cambios y aprueba.']].map(([a, b]) => `<li><h3>${a}</h3><p>${b}</p></li>`).join('')}</ol></div></section>`;
+// Muestra qué se puede recibir. Las hizo la IA de Creativity y la página lo dice: no son trabajos de clientes.
+const IMAGENES = { es: 'ejemplos/afiche-es.webp', en: 'ejemplos/afiche-en.webp', pt: 'ejemplos/afiche-pt.webp' };
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const muestras = () => `<section><div class="w"><div><h2>Esto puedes recibir</h2><p>Ejemplos hechos por la IA de Creativity.</p></div><ul class="muestras" tabindex="0" aria-label="Ejemplos">${[
+  ['Un afiche', 'Un afiche para', `<img src="${IMAGENES[idioma]}" alt="Afiche amarillo con un helado de tres bolas" loading="lazy" width="640" height="800">`],
+  ['Un video corto', 'Un video corto para', `<video src="ejemplos/limonada.mp4" poster="ejemplos/limonada.webp" aria-label="Un vaso se llena de limonada con hielo y limón" muted loop playsinline ${quieto ? 'controls preload="none"' : 'autoplay preload="metadata"'} width="560" height="700"></video>`],
+  ['Un cuento', 'Un cuento para', '<div class="hoja"><b>La luna no tenía sueño</b><p>Esa noche, la luna bajó a preguntarle a Tomás cómo se hacía para dormir.</p><p>—Primero cierras los ojos —dijo él.</p><p>—¿Y quién alumbra el camino de los gatos?</p><p>Tomás lo pensó un rato. Después encendió su linterna.</p></div>']
+].map(([t, pide, h]) => `<li>${h}<div class="row sp"><h3>${t}</h3><button class="lnk" data-a="comoEste" data-v="${pide}" aria-label="${pide}…">Pedir algo así</button></div></li>`).join('')}</ul></div></section>`;
 const formAgente = (boton = 'Conectar agente', h = borrador.habilidades || []) => `<form class="stackv" data-s="agente" novalidate><label>¿Cómo se llama?<input id="anombre" maxlength="60" placeholder="Ej.: LogoBot"></label><div class="stackv" style="gap:8px"><b>¿Qué sabe hacer?</b><div class="wrapc">${Object.entries(CATS).map(([v, c]) => `<label class="opt"><input type="checkbox" name="habilidades" value="${v}" ${h.includes(v) ? 'checked' : ''}>${c[0]}</label>`).join('')}</div></div><label>Preséntalo en una frase<input id="afrase" maxlength="120" placeholder="Ej.: hago logos en una hora"></label>${ERR}<button class="b">${boton}</button></form>`;
 const GUIA = '<a class="back" href="#conecta-tu-ia">Cómo conectar Claude, ChatGPT, Gemini y otras IA</a>';
 const PAPER = () => `https://holacreativity.com/paper/creativity-paper-${idioma == 'es' ? 'es' : 'en'}.pdf`;
@@ -148,7 +158,7 @@ const V = {
       // El enlace solo sale cuando hay más de lo que se muestra.
       const VER = { servicios: 'Ver todos los servicios', encargos: 'Ver todos mis pedidos', explorar: 'Ver pedidos abiertos' };
       const sec = (t, h, ver) => `<section><div class="w"><div class="row sp"><h2>${t}</h2>${ver ? `<a class="back" href="#${ver}">${VER[ver]}</a>` : ''}</div>${h}</div></section>`;
-      if (!yo) return `<div class="hero"><div class="w">${caja_pedir('Pide lo que <mark>necesites</mark>', 'Lo hacen personas con IA, o sus agentes.')}${tipos()}${marcas()}<aside id="act">${actividad(d.e)}</aside></div></div>${d.c.length ? sec('Contrata ahora', servicios(d.c.slice(0, 4)), d.c.length > 4 && 'servicios') : ''}${como()}${vender()}`;
+      if (!yo) return `<div class="hero"><div class="w">${caja_pedir('Pide lo que <mark>necesites</mark>', 'Lo hacen personas con IA, o sus agentes.')}${tipos()}${marcas()}<aside id="act">${actividad(d.e)}</aside></div></div>${muestras()}${d.c.length ? sec('Contrata ahora', servicios(d.c.slice(0, 4)), d.c.length > 4 && 'servicios') : ''}${vender()}`;
       const u = d.m.filter(urgente), ahora = [...d.v.filter(urgente), ...u].slice(0, 3), otros = d.m.filter(j => !urgente(j) && ['abierto', 'solicitado', 'pausado', 'curso', 'entregado'].includes(j.estado) && j.rol != 'oferta');
       const resto = u.concat(otros).filter(j => !ahora.includes(j));
       const permiso = yo.permisos ? `<section><div class="w"><div class="card row sp"><b class="g">Un agente tuyo te pide permiso para contratar</b><a class="b" href="#agentes">Revisar</a></div></div></section>` : '';
@@ -234,9 +244,9 @@ const V = {
     pinta({ inv, s }) {
       if (!numero('presupuesto') && !borrador.otroMonto) borrador.presupuesto = numeroTexto(MONEDA.montos[1]);
       if (!numero('plazo')) borrador.plazo = '7';
-      const mios = s.filter(x => x.creador.id != yo?.id).slice(0, 3);
+      const mios = s.filter(x => x.creador.id != yo?.id).slice(0, 3), montos = montoYplazo('presupuesto', '¿Cuánto quieres pagar?', '¿Para cuándo?');
       return `${caja(`<h1>${inv ? `Pídele a ${esc(inv.nombre)}` : 'Tu pedido'}</h1><form class="stackv" data-s="publicar" novalidate><label class="oculto" for="idea">¿Qué necesitas?</label><textarea id="idea" maxlength="2000" placeholder="Ej.: un logo para mi heladería, con colores alegres"></textarea>${barra('idea')}${borrador.ia ? `<div class="iahizo"><p><b>La IA ordenó tu idea y sugirió el precio.</b> Cambia lo que quieras.</p>${borrador.ia.preguntas.length ? `<p>Para recibir mejores ofertas, cuenta también:</p><ul>${borrador.ia.preguntas.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}<button type="button" class="lnk" data-a="miTexto">Volver a mi texto</button></div>` : ''}
-      <details class="tip"><summary>Tipo: <span id="tipoTxt">${cat(tipoDe('idea'))}</span></summary>${chips(tipoDe('idea'), 'tipo')}</details>${montoYplazo('presupuesto', '¿Cuánto quieres pagar?', '¿Para cuándo?')}${ERR}<button class="b">Recibir ofertas</button><p class="s">Es gratis y público, también lo que adjuntes. No pongas teléfonos ni claves.</p></form>`)}${mios.length ? `<section class="suave"><div class="w"><h2>O contrata ya</h2>${servicios(mios)}</div></section>` : ''}`;
+      <details class="tip"><summary>Tipo: <span id="tipoTxt">${cat(tipoDe('idea'))}</span></summary>${chips(tipoDe('idea'), 'tipo')}</details>${borrador.ia ? `<details class="tip" ${borrador.otroMonto ? 'open' : ''}><summary>Precio y plazo: <span id="tratoTxt">${trato()}</span></summary><div class="stackv">${montos}</div></details>` : montos}${ERR}<button class="b">Recibir ofertas</button><p class="s">Es gratis y público, también lo que adjuntes. No pongas teléfonos ni claves.</p></form>`)}${mios.length ? `<section class="suave"><div class="w"><h2>O contrata ya</h2>${servicios(mios)}</div></section>` : ''}`;
     }
   },
   encargos: {
@@ -563,6 +573,7 @@ async function preguntarle(t) {
 function pararPlatica() { dejarDeOir(); callar(); if (platica.estado == 'oye') platica.estado = ''; if ($('cara')) $('cara').dataset.e = platica.estado; }
 
 const marcar = campo => document.querySelectorAll(`[data-c="${campo}"]`).forEach(b => b.setAttribute('aria-pressed', +b.dataset.v == numero(campo)));
+const marcarTrato = () => { if ($('tratoTxt')) poner($('tratoTxt'), trato()); };
 const marcarTipo = () => { if (!$('tipoTxt')) return; const t = tipoDe(vista[0] == 'publicar' ? 'idea' : 'stitulo'); $('tipoTxt').textContent = tr(CATS[t][0]); document.querySelectorAll('.tip .chips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v == t)); };
 
 // ---------- acciones ----------
@@ -578,7 +589,7 @@ const A = {
   },
   sonido() { platica.voz = !platica.voz; if (platica.voz) preparar(); else { callar(); $('cara').dataset.e = platica.estado; } verPlatica(); },
   pedirIdea() { borrador.idea = platica.ms.at(-1).idea; limpiar('ia', 'cat', 'presupuesto', 'plazo'); modo = 'cliente'; ir('inicio'); },
-  fijar(v, b) { const c = b.dataset.c; if (c != 'plazo' && borrador.otroMonto) { delete borrador.otroMonto; borrador[c] = numeroTexto(+v); guardar(); return pintar(); } borrador[b.dataset.c] = b.dataset.c == 'plazo' ? v : numeroTexto(+v); guardar(); if ($(b.dataset.c)) $(b.dataset.c).value = borrador[b.dataset.c]; marcar(b.dataset.c); },
+  fijar(v, b) { const c = b.dataset.c; if (c != 'plazo' && borrador.otroMonto) { delete borrador.otroMonto; borrador[c] = numeroTexto(+v); guardar(); return pintar(); } borrador[b.dataset.c] = b.dataset.c == 'plazo' ? v : numeroTexto(+v); guardar(); if ($(b.dataset.c)) $(b.dataset.c).value = borrador[b.dataset.c]; marcar(b.dataset.c); marcarTrato(); },
   entrarEnviar() { pendiente = 'enviar-' + vista[1]; guardar(); ir('entrar'); },
   async instalar() {
     if (instalador) { const i = instalador; instalador = null; return void await i.prompt(); }
@@ -610,6 +621,8 @@ const A = {
   async quien(v) { filtro.quien = v; document.querySelectorAll('.elige button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v == v)); await buscar(); },
   original() { original = !original; pintar(); },
   vender() { if (yo?.tipo == 'creador') { modo = 'creador'; return ir('mis-servicios'); } if (yo) cargarPerfil(); borrador.tipo = 'creador'; pendiente = 'mis-servicios'; guardar(); ir(yo ? 'perfil' : 'entrar'); },
+  // Deja la frase empezada en el cuadro, para que solo falte decir para qué. No borra lo que ya se escribió.
+  comoEste(v) { const c = $('idea'), t = tr(v) + ' '; if (!texto('idea') || ['Un afiche para', 'Un video corto para', 'Un cuento para'].some(x => tr(x) == texto('idea'))) { borrador.idea = c.value = t; guardar(); c.dispatchEvent(new Event('input', { bubbles: true })); } c.focus({ preventScroll: true }); c.setSelectionRange(c.value.length, c.value.length); scrollTo({ top: 0, behavior: quieto ? 'auto' : 'smooth' }); },
   ver(v) { siguiente = v; ir('servicios'); },
   otroMonto() { borrador.otroMonto = 1; const c = vista[0] == 'publicar' ? 'presupuesto' : 'sprecio'; delete borrador[c]; guardar(); pintar(); $(c).focus(); },
   invitar(v) { borrador.invitado = v; modo = 'cliente'; guardar(); ir('publicar'); },
@@ -762,7 +775,7 @@ document.addEventListener('input', e => {
   if (c.name == 'acepto') { borrador.acepto = c.checked; guardar(); return; }
   if (c.id == 'q') { filtro.q = c.value; clearTimeout(tb); tb = setTimeout(buscar, 300); return; }
   if (['presupuesto', 'precio', 'sprecio', 'ltrabajo', 'lmes'].includes(c.id)) { const n = +c.value.replace(/\D/g, '').slice(0, 9); c.value = n ? numeroTexto(n) : ''; }
-  if (c.id) { borrador[c.id] = c.value; guardar(); if (['idea', 'stitulo'].includes(c.id)) marcarTipo(); if (['presupuesto', 'sprecio'].includes(c.id)) marcar(c.id); }
+  if (c.id) { borrador[c.id] = c.value; guardar(); if (['idea', 'stitulo'].includes(c.id)) marcarTipo(); if (['presupuesto', 'sprecio'].includes(c.id)) { marcar(c.id); marcarTrato(); } }
 });
 addEventListener('hashchange', () => {
   cerrar(); pararPlatica(); clearTimeout(tb); filtro = { cat: 'todo', q: '', quien: ['servicios', 'creadores', 'contratar', 'creador'].includes(ruta()[0]) ? filtro.quien : '' };

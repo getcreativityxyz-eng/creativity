@@ -19,7 +19,7 @@ r('<link rel="manifest" href="app.webmanifest">\n<link rel="apple-touch-icon" hr
 r('<link rel="stylesheet" href="estilos.css">','<style>\n'+open('../sitio/estilos.css').read()+'</style>')
 r('<script src="vendor/supabase.js"></script>\n','')
 r('<main id="app">','<p id="aviso">Versión de prueba: se guarda solo en este navegador.</p>\n<main id="app">')
-r('<script type="module" src="app.js"></script>','<script>\n'+open('trabajo/todo.js').read().replace('</script','<\\/script')+'</script>')
+r('<script type="module" src="app.js"></script>','<script>\n'+re.sub(r'ejemplos/[\w-]+\.(webp|mp4)',lambda m:'data:'+{'webp':'image/webp','mp4':'video/mp4'}[m[1]]+';base64,'+base64.b64encode(open('../sitio/'+m[0],'rb').read()).decode(),open('trabajo/todo.js').read()).replace('</script','<\\/script')+'</script>')
 open('salida/index.html','w').write(s)
 PY
 rm -r trabajo
