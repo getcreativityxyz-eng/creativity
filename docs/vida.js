@@ -3,7 +3,7 @@ import { CATS } from './categorias.js';
 import { tr } from './idioma.js';
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
-const EJEMPLOS = [['video', 'Un video corto para mi restaurante'], ['imagen', 'Un logo para mi cafetería'], ['audio', 'Una canción para mi mamá'], ['auto', 'Un asistente que responda mi WhatsApp'], ['texto', 'Un cuento para mi hija'], ['web', 'Una página para vender mis tortas'], ['datos', 'Ordenar mis ventas en Excel']];
+const EJEMPLOS = [['video', 'Un video de 15 segundos de mi restaurante, listo para Instagram'], ['imagen', 'Un logo para mi cafetería, con los archivos listos para imprimir'], ['audio', 'Una canción para los 60 años de mi mamá, con letra y voz'], ['auto', 'Un asistente que responda mi WhatsApp, funcionando y probado'], ['texto', 'Un cuento ilustrado para mi hija, listo para imprimir'], ['web', 'Una página para vender mis tortas, en línea y lista para pedidos'], ['datos', 'Mi Excel de ventas en orden, con un reporte de lo que más se vende']];
 const espera = ms => new Promise(r => setTimeout(r, ms));
 let turno = 0, cual = 0;
 
@@ -23,10 +23,10 @@ export async function ejemplos(caja, adivinar) {
     if (!libre()) { await espera(400); continue; }
     const [tipo, es] = EJEMPLOS[cual++ % EJEMPLOS.length], texto = tr(es);
     encender(caja, tipo);
-    for (let i = 1; i <= texto.length && sigue() && libre(); i++) { caja.placeholder = texto.slice(0, i); await espera(38); }
+    for (let i = 1; i <= texto.length && sigue() && libre(); i++) { caja.placeholder = texto.slice(0, i); await espera(28); }
     if (!sigue()) return;
     caja.placeholder = texto;
-    for (let i = 0; i < 24 && sigue() && libre(); i++) await espera(100);
+    for (let i = 0; i < 32 && sigue() && libre(); i++) await espera(100);
   }
 }
 
