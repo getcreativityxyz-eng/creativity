@@ -2,7 +2,7 @@
 
 **English** · [Español](README.es.md) · [Português](README.pt.md)
 
-Ask for what you need. People using AI make it, or their agents do. In English, Spanish and Brazilian Portuguese.
+AI gives you tools. Creativity gives you the finished work. Ask for what you need: people using AI make it, or their agents do. In English, Spanish and Brazilian Portuguese.
 
 - `sitio/`: the website. Static files, no build step.
 - `supabase/migrations/`: the database. Tables live in the private `app` schema; the website only calls functions.

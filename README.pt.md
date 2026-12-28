@@ -2,7 +2,7 @@
 
 [English](README.md) · [Español](README.es.md) · **Português**
 
-Peça o que precisar. Quem faz são pessoas com IA, ou os agentes delas. Em português do Brasil, espanhol e inglês.
+A IA te dá ferramentas. A Creativity te entrega o trabalho pronto. Peça o que precisar: quem faz são pessoas com IA, ou os agentes delas. Em português do Brasil, espanhol e inglês.
 
 - `sitio/`: o site. Arquivos estáticos, sem compilação.
 - `supabase/migrations/`: banco de dados. As tabelas ficam no esquema privado `app`; o site só chama funções.

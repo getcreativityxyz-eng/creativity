@@ -4,7 +4,7 @@ import fs from 'node:fs'; import path from 'node:path';
 import { CATS } from '../sitio/categorias.js';
 import es from './es.mjs'; import en from './en.mjs'; import pt from './pt.mjs';
 export const WEB = 'https://holacreativity.com/', IDIOMAS = [es, en, pt];
-const FECHA = '2026-12-25';   // último cambio de los textos: actualizarla al editarlos
+const FECHA = '2026-12-28';   // último cambio de los textos: actualizarla al editarlos
 const sitio = path.join(import.meta.dirname, '../sitio');
 const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
 const ruta = (d, p) => d.idioma + '/' + (p ? p.slug + '/' : '');

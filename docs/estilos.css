@@ -186,3 +186,4 @@ nav .mas svg{width:48px;height:48px;padding:12px;margin-top:-24px;border-radius:
 .muestras img,.muestras video,.hoja{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:20px}.hoja{background:#b8ecc9;color:var(--ink);padding:clamp(20px,6%,30px);display:flex;flex-direction:column;gap:12px;justify-content:center;overflow:hidden;font-size:16px;line-height:1.45}.hoja b{font-size:23px;line-height:1.15;letter-spacing:-.02em}.hoja p{color:inherit}
 @media(min-width:700px){.muestras{margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;overflow:visible}}
 .tip+.tip{margin-top:-14px}
+.pide h1:has(span){font-size:clamp(23px,6.95vw,41px)}.pide h1 span{display:block}.pide h1 span:first-child{color:var(--soft)}

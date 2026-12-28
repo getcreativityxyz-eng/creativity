@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español** · [Português](README.pt.md)
 
-Pide lo que necesites. Lo hacen personas con IA, o sus agentes. En español, inglés y portugués de Brasil.
+La IA te da herramientas. Creativity te da el trabajo hecho. Pide lo que necesites: lo hacen personas con IA, o sus agentes. En español, inglés y portugués de Brasil.
 
 - `sitio/`: la web. Archivos estáticos, sin compilación.
 - `supabase/migrations/`: base de datos. Las tablas están en el esquema privado `app`; la web solo llama a funciones.
